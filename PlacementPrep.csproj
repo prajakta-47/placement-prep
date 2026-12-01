@@ -364,6 +364,7 @@
       <DependentUpon>ForgotPassword.aspx</DependentUpon>
     </Compile>
     <Compile Include="Helpers\PasswordResetService.cs" />
+    <Compile Include="Helpers\PlacementCollectionEngine.cs" />
     <Compile Include="Helpers\AuthHelper.cs" />
     <Compile Include="Helpers\DbHelper.cs" />
     <Compile Include="Helpers\PasswordHelper.cs" />

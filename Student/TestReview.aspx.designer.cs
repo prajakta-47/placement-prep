@@ -37,9 +37,24 @@ namespace PlacementPrep
         protected global::System.Web.UI.WebControls.Label lblQuestionNumber;
 
         /// <summary>
+        /// lblDifficulty control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblDifficulty;
+
+        /// <summary>
+        /// lblTopic control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblTopic;
+
+        /// <summary>
         /// lblStatusBadge control.
         /// </summary>
         protected global::System.Web.UI.WebControls.Label lblStatusBadge;
+
+        /// <summary>
+        /// btnBookmark control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Button btnBookmark;
 
         /// <summary>
         /// litQuestionText control.
@@ -47,9 +62,39 @@ namespace PlacementPrep
         protected global::System.Web.UI.WebControls.Literal litQuestionText;
 
         /// <summary>
+        /// litOptionsList control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Literal litOptionsList;
+
+        /// <summary>
+        /// litExplanation control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Literal litExplanation;
+
+        /// <summary>
+        /// litShortcut control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Literal litShortcut;
+
+        /// <summary>
         /// btnPrevQuestion control.
         /// </summary>
         protected global::System.Web.UI.WebControls.Button btnPrevQuestion;
+
+        /// <summary>
+        /// btnBackVisited control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Button btnBackVisited;
+
+        /// <summary>
+        /// lblTimeSpent control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblTimeSpent;
+
+        /// <summary>
+        /// lblBenchmarkTime control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblBenchmarkTime;
 
         /// <summary>
         /// btnNextQuestion control.

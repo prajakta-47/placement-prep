@@ -117,13 +117,28 @@ The development scope includes:
 
 7. Run the application using IIS Express.
 
+## C# Collections Architecture & Implementation
+
+As part of **Enterprise Computing Through .NET Framework (CE545)**, this project demonstrates production-grade C# generic and concurrent collections (`System.Collections.Generic`, `System.Collections.Concurrent`) across its data access, business logic, and UI presentation layers:
+
+| Collection Type | Practical Platform Use Case | Implementation Location |
+|---|---|---|
+| `Dictionary<TKey, TValue>` | O(1) indexed primary key lookups, fast credential validation, user/student retrieval, question lookup by code (`QB-APT-0001`), and role-to-route resolution. | [`AuthHelper.cs`](file:///Helpers/AuthHelper.cs), [`StudentRepository.cs`](file:///Helpers/StudentRepository.cs), [`UserRepository.cs`](file:///Helpers/UserRepository.cs), [`QuestionRepository.cs`](file:///Helpers/QuestionRepository.cs), [`FacultyDataStore.cs`](file:///Models/FacultyDataStore.cs), [`TestReview.aspx.cs`](file:///Student/TestReview.aspx.cs), [`Notifications.aspx.cs`](file:///Student/Notifications.aspx.cs) |
+| `HashSet<T>` | Mathematical set algebra: `IntersectWith` (matching skills), `ExceptWith` (skill gaps / deficits), `UnionWith` (combined competencies), `IsSubsetOf` (drive eligibility), and O(1) uniqueness checks (emails, enrollment IDs, bookmarked questions). | [`PlacementCollectionEngine.cs`](file:///Helpers/PlacementCollectionEngine.cs), [`SkillGapAnalysis.aspx.cs`](file:///Student/SkillGapAnalysis.aspx.cs), [`StudentRepository.cs`](file:///Helpers/StudentRepository.cs), [`UserRepository.cs`](file:///Helpers/UserRepository.cs), [`FacultyDataStore.cs`](file:///Models/FacultyDataStore.cs), [`TestReview.aspx.cs`](file:///Student/TestReview.aspx.cs) |
+| `Queue<T>` | FIFO scheduling queue for mock & campus interviews, sequential log ingestion buffer, and real-time proctoring event processing pipelines. | [`PlacementCollectionEngine.cs`](file:///Helpers/PlacementCollectionEngine.cs), [`AuthHelper.cs`](file:///Helpers/AuthHelper.cs), [`AuditLogRepository.cs`](file:///Helpers/AuditLogRepository.cs), [`FacultyDataStore.cs`](file:///Models/FacultyDataStore.cs) |
+| `Stack<T>` | LIFO navigation history tracking candidate question review jumps ("Back to Previously Visited Question") and undo/redo stacks. | [`PlacementCollectionEngine.cs`](file:///Helpers/PlacementCollectionEngine.cs), [`TestReview.aspx.cs`](file:///Student/TestReview.aspx.cs) |
+| `SortedDictionary<TKey, TValue>` | Auto-sorted key-value structures maintaining student CGPA leaderboards, cutoffs, and percentile rankings in descending order. | [`PlacementCollectionEngine.cs`](file:///Helpers/PlacementCollectionEngine.cs), [`StudentRepository.cs`](file:///Helpers/StudentRepository.cs) |
+| `LinkedList<T>` | Doubly-linked sequential question traversal allowing O(1) next and previous question palette movement without index recomputation. | [`PlacementCollectionEngine.cs`](file:///Helpers/PlacementCollectionEngine.cs), [`TestReview.aspx.cs`](file:///Student/TestReview.aspx.cs) |
+| `ConcurrentDictionary<TKey, TValue>` & `ConcurrentQueue<T>` | Thread-safe in-memory caching and proctor anomaly event streaming under concurrent multi-user campus drive activity. | [`PlacementCollectionEngine.cs`](file:///Helpers/PlacementCollectionEngine.cs), [`PasswordResetService.cs`](file:///Helpers/PasswordResetService.cs) |
+
 ## Learning Outcomes
 
 - ASP.NET Web Forms application development.
 - C# programming and server-side event handling.
-- Generic collections such as `Dictionary<TKey, TValue>`.
+- Generic and concurrent collections (`Dictionary`, `HashSet`, `Queue`, `Stack`, `SortedDictionary`, `LinkedList`).
+- Set algebra operations (`IntersectWith`, `ExceptWith`, `UnionWith`, `IsSubsetOf`).
 - Master pages and reusable UI components.
-- Multi-role application design.
+- Multi-role application design (Admin, Faculty, Student).
 - SQL Server schema design.
 - Git-based version control and collaborative development.
 

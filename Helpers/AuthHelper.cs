@@ -27,33 +27,75 @@ namespace PlacementPrep.Helpers
         public const string StudentEmail = "student@placementprep.local";
         public const string StudentPassword = "Student@123";
 
-        public static readonly IReadOnlyList<DemoCredential> DemoAccounts = new List<DemoCredential>
+        // Collections Implementation:
+        // 1. Dictionary<string, DemoCredential> for O(1) key-based credential lookup by email.
+        private static readonly Dictionary<string, DemoCredential> CredentialStore =
+            new Dictionary<string, DemoCredential>(StringComparer.OrdinalIgnoreCase);
+
+        // 2. Dictionary<string, string> for O(1) role-to-dashboard route resolution.
+        private static readonly Dictionary<string, string> RoleDashboardMap =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "Admin", "~/Admin/AdminDashboard.aspx" },
+                { "Faculty", "~/Faculty/Dashboard.aspx" },
+                { "Student", "~/Student/Dashboard.aspx" }
+            };
+
+        // 3. HashSet<string> for O(1) role membership validation.
+        private static readonly HashSet<string> ValidRoles =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "Admin",
+                "Faculty",
+                "Student"
+            };
+
+        // 4. Queue<string> for FIFO tracking of recent authentication attempts (audit trace).
+        private static readonly Queue<string> RecentAuthAuditQueue = new Queue<string>();
+        private static readonly object QueueLock = new object();
+        private const int MaxAuditHistory = 25;
+
+        static AuthHelper()
         {
-            new DemoCredential
+            // Seed credential dictionary
+            var accounts = new[]
             {
-                Email = AdminEmail,
-                Password = AdminPassword,
-                Role = "Admin",
-                DisplayName = "Administrator"
-            },
-            new DemoCredential
+                new DemoCredential
+                {
+                    Email = AdminEmail,
+                    Password = AdminPassword,
+                    Role = "Admin",
+                    DisplayName = "Administrator"
+                },
+                new DemoCredential
+                {
+                    Email = FacultyEmail,
+                    Password = FacultyPassword,
+                    Role = "Faculty",
+                    DisplayName = "Faculty Coordinator"
+                },
+                new DemoCredential
+                {
+                    Email = StudentEmail,
+                    Password = StudentPassword,
+                    Role = "Student",
+                    DisplayName = "Student Candidate"
+                }
+            };
+
+            foreach (var acc in accounts)
             {
-                Email = FacultyEmail,
-                Password = FacultyPassword,
-                Role = "Faculty",
-                DisplayName = "Faculty Coordinator"
-            },
-            new DemoCredential
-            {
-                Email = StudentEmail,
-                Password = StudentPassword,
-                Role = "Student",
-                DisplayName = "Student Candidate"
+                CredentialStore[acc.Email] = acc;
             }
-        };
+        }
 
         /// <summary>
-        /// Validates login credentials explicitly.
+        /// Read-only snapshot of demo credentials projected from the internal Dictionary.
+        /// </summary>
+        public static IReadOnlyList<DemoCredential> DemoAccounts => new List<DemoCredential>(CredentialStore.Values);
+
+        /// <summary>
+        /// Validates login credentials using Dictionary<string, DemoCredential> O(1) key lookup.
         /// Email comparison is case-insensitive; password comparison must match exactly.
         /// </summary>
         public static bool ValidateCredentials(string email, string password, out string role, out string displayName)
@@ -63,26 +105,62 @@ namespace PlacementPrep.Helpers
 
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(password))
             {
+                RecordAuthAttempt(email ?? "Unknown", false, "Missing credentials");
                 return false;
             }
 
             var cleanEmail = email.Trim();
 
-            foreach (var cred in DemoAccounts)
+            // O(1) Dictionary lookup instead of O(N) linear iteration
+            if (CredentialStore.TryGetValue(cleanEmail, out var credential))
             {
-                if (string.Equals(cred.Email, cleanEmail, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(credential.Password, password, StringComparison.Ordinal))
                 {
-                    if (string.Equals(cred.Password, password, StringComparison.Ordinal))
-                    {
-                        role = cred.Role;
-                        displayName = cred.DisplayName;
-                        return true;
-                    }
-                    return false;
+                    role = credential.Role;
+                    displayName = credential.DisplayName;
+                    RecordAuthAttempt(cleanEmail, true, role);
+                    return true;
                 }
             }
 
+            RecordAuthAttempt(cleanEmail, false, "Invalid password or user not found");
             return false;
+        }
+
+        /// <summary>
+        /// Enqueues an authentication event into the FIFO audit queue.
+        /// </summary>
+        private static void RecordAuthAttempt(string user, bool success, string detail)
+        {
+            lock (QueueLock)
+            {
+                string entry = string.Format("[{0:HH:mm:ss}] User: {1} | Status: {2} | Details: {3}",
+                    DateTime.Now, user, success ? "SUCCESS" : "FAILED", detail);
+                RecentAuthAuditQueue.Enqueue(entry);
+                while (RecentAuthAuditQueue.Count > MaxAuditHistory)
+                {
+                    RecentAuthAuditQueue.Dequeue();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Retrieves the recent authentication audit trail from the FIFO queue.
+        /// </summary>
+        public static List<string> GetRecentAuthAudit()
+        {
+            lock (QueueLock)
+            {
+                return new List<string>(RecentAuthAuditQueue);
+            }
+        }
+
+        /// <summary>
+        /// Checks whether a given role string is in the valid roles HashSet.
+        /// </summary>
+        public static bool IsValidRole(string role)
+        {
+            return !string.IsNullOrEmpty(role) && ValidRoles.Contains(role);
         }
 
         /// <summary>
@@ -124,21 +202,13 @@ namespace PlacementPrep.Helpers
         }
 
         /// <summary>
-        /// Returns the verified route destination for each role.
+        /// Returns the verified route destination for each role via Dictionary lookup.
         /// </summary>
         public static string GetDashboardUrl(string role)
         {
-            if (string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrEmpty(role) && RoleDashboardMap.TryGetValue(role.Trim(), out var targetUrl))
             {
-                return "~/Admin/AdminDashboard.aspx";
-            }
-            if (string.Equals(role, "Faculty", StringComparison.OrdinalIgnoreCase))
-            {
-                return "~/Faculty/Dashboard.aspx";
-            }
-            if (string.Equals(role, "Student", StringComparison.OrdinalIgnoreCase))
-            {
-                return "~/Student/Dashboard.aspx";
+                return targetUrl;
             }
 
             return "~/Login.aspx";

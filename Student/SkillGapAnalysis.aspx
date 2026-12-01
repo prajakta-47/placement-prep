@@ -109,8 +109,22 @@
                         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
                         <span>Identified Skill Gaps</span>
                     </h3>
-                    <span class="student-badge-priority hard" style="font-size:9px;">4 CRITICAL GAPS</span>
+                    <asp:Label ID="lblGapSummaryCount" runat="server" CssClass="student-badge-priority hard" style="font-size:9px;" Text="4 CRITICAL GAPS" />
                 </div>
+
+                <!-- C# Collections: HashSet<string>.IntersectWith (Matching Skills) Display -->
+                <div style="margin-bottom:12px; padding:10px 12px; background:#f0fdf4; border-radius:6px; border:1px solid #bbf7d0;">
+                    <div style="font-size:10.5px; font-weight:700; color:#166534; margin-bottom:5px; display:flex; justify-content:space-between;">
+                        <span>&#10003; Acquired Competencies (Set Intersection):</span>
+                        <span style="font-weight:600; color:#15803d; font-size:9.5px;">C# HashSet&lt;T&gt;.IntersectWith</span>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:5px;">
+                        <asp:Literal ID="litMatchingSkillsChips" runat="server" />
+                    </div>
+                </div>
+
+                <!-- C# Collections: HashSet<string>.ExceptWith (Missing Skills / Gaps) -->
+                <asp:Literal ID="litDynamicGaps" runat="server" />
 
                 <!-- Gap Item 1 (Hard) -->
                 <div class="student-gap-item">

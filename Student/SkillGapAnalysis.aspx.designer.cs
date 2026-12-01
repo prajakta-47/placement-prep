@@ -37,6 +37,21 @@ namespace PlacementPrep
         protected global::System.Web.UI.WebControls.Label lblOverallMatch;
 
         /// <summary>
+        /// lblGapSummaryCount control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblGapSummaryCount;
+
+        /// <summary>
+        /// litMatchingSkillsChips control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Literal litMatchingSkillsChips;
+
+        /// <summary>
+        /// litDynamicGaps control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Literal litDynamicGaps;
+
+        /// <summary>
         /// btnPlan1 control.
         /// </summary>
         protected global::System.Web.UI.WebControls.LinkButton btnPlan1;

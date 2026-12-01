@@ -29,9 +29,62 @@ namespace PlacementPrep.Helpers
         private static List<QuestionItem> _questions;
         private static int _nextId = 100;
 
+        // C# Collections Implementation:
+        // 1. Dictionary<int, QuestionItem> for O(1) primary key lookup by QuestionId.
+        private static readonly Dictionary<int, QuestionItem> _questionById =
+            new Dictionary<int, QuestionItem>();
+
+        // 2. Dictionary<string, QuestionItem> for O(1) lookup by unique question code (e.g., "QB-APT-0001").
+        private static readonly Dictionary<string, QuestionItem> _questionByCode =
+            new Dictionary<string, QuestionItem>(StringComparer.OrdinalIgnoreCase);
+
+        // 3. HashSet<string> for maintaining unique topic taxonomy with O(1) set membership.
+        private static readonly HashSet<string> _topicSet =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // 4. Dictionary<string, List<QuestionItem>> for fast category filtering.
+        private static readonly Dictionary<string, List<QuestionItem>> _questionsByCategory =
+            new Dictionary<string, List<QuestionItem>>(StringComparer.OrdinalIgnoreCase);
+
         static QuestionRepository()
         {
             SeedSampleQuestions();
+            RebuildIndexes();
+        }
+
+        private static void RebuildIndexes()
+        {
+            _questionById.Clear();
+            _questionByCode.Clear();
+            _topicSet.Clear();
+            _questionsByCategory.Clear();
+
+            if (_questions == null) return;
+
+            foreach (var q in _questions)
+            {
+                _questionById[q.QuestionId] = q;
+
+                if (!string.IsNullOrWhiteSpace(q.Code))
+                {
+                    _questionByCode[q.Code.Trim()] = q;
+                }
+
+                if (!string.IsNullOrWhiteSpace(q.Topic))
+                {
+                    _topicSet.Add(q.Topic.Trim());
+                }
+
+                if (!string.IsNullOrWhiteSpace(q.Category))
+                {
+                    var cat = q.Category.Trim();
+                    if (!_questionsByCategory.ContainsKey(cat))
+                    {
+                        _questionsByCategory[cat] = new List<QuestionItem>();
+                    }
+                    _questionsByCategory[cat].Add(q);
+                }
+            }
         }
 
         public QuestionKpiSummary GetKpiSummary()
@@ -55,17 +108,21 @@ namespace PlacementPrep.Helpers
         {
             lock (SyncLock)
             {
-                var query = _questions.AsEnumerable();
                 if (!string.IsNullOrEmpty(category) && !string.Equals(category, "All", StringComparison.OrdinalIgnoreCase))
                 {
-                    query = query.Where(q => string.Equals(q.Category, category, StringComparison.OrdinalIgnoreCase));
+                    if (_questionsByCategory.TryGetValue(category.Trim(), out var catQuestions))
+                    {
+                        return catQuestions
+                            .Select(q => q.Topic)
+                            .Where(t => !string.IsNullOrEmpty(t))
+                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .OrderBy(t => t)
+                            .ToList();
+                    }
+                    return new List<string>();
                 }
 
-                return query.Select(q => q.Topic)
-                    .Where(t => !string.IsNullOrEmpty(t))
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .OrderBy(t => t)
-                    .ToList();
+                return _topicSet.OrderBy(t => t).ToList();
             }
         }
 
@@ -121,11 +178,27 @@ namespace PlacementPrep.Helpers
             }
         }
 
+        /// <summary>
+        /// O(1) primary key lookup using Dictionary<int, QuestionItem>.
+        /// </summary>
         public QuestionItem GetById(int questionId)
         {
             lock (SyncLock)
             {
-                return _questions.FirstOrDefault(q => q.QuestionId == questionId);
+                return _questionById.TryGetValue(questionId, out var q) ? q : null;
+            }
+        }
+
+        /// <summary>
+        /// O(1) question code lookup using Dictionary<string, QuestionItem>.
+        /// </summary>
+        public QuestionItem GetByCode(string code)
+        {
+            if (string.IsNullOrWhiteSpace(code)) return null;
+
+            lock (SyncLock)
+            {
+                return _questionByCode.TryGetValue(code.Trim(), out var q) ? q : null;
             }
         }
 
@@ -149,6 +222,7 @@ namespace PlacementPrep.Helpers
                     question.UsageCount = 1;
                 }
                 _questions.Insert(0, question);
+                RebuildIndexes();
             }
         }
 
@@ -178,6 +252,7 @@ namespace PlacementPrep.Helpers
                 existing.Marks = question.Marks;
                 existing.NegativeMarks = question.NegativeMarks;
                 existing.UpdatedAt = DateTime.UtcNow;
+                RebuildIndexes();
             }
         }
 
@@ -189,6 +264,7 @@ namespace PlacementPrep.Helpers
                 if (existing != null)
                 {
                     _questions.Remove(existing);
+                    RebuildIndexes();
                 }
             }
         }
