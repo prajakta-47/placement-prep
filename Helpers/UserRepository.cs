@@ -15,9 +15,58 @@ namespace PlacementPrep.Helpers
         private static readonly object SyncLock = new object();
         private static List<AppUser> _sampleUsers;
 
+        // C# Collections Implementation:
+        // 1. Dictionary<int, AppUser> for O(1) primary key lookup by UserId.
+        private static readonly Dictionary<int, AppUser> _userById =
+            new Dictionary<int, AppUser>();
+
+        // 2. Dictionary<string, AppUser> for O(1) lookup by Email address.
+        private static readonly Dictionary<string, AppUser> _userByEmail =
+            new Dictionary<string, AppUser>(StringComparer.OrdinalIgnoreCase);
+
+        // 3. HashSet<string> for O(1) fast uniqueness and duplicate checking of emails.
+        private static readonly HashSet<string> _registeredEmailSet =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // 4. Dictionary<string, List<AppUser>> for grouping users by role.
+        private static readonly Dictionary<string, List<AppUser>> _usersByRole =
+            new Dictionary<string, List<AppUser>>(StringComparer.OrdinalIgnoreCase);
+
         public UserRepository()
         {
             EnsureSampleData();
+        }
+
+        private static void RebuildIndexes()
+        {
+            _userById.Clear();
+            _userByEmail.Clear();
+            _registeredEmailSet.Clear();
+            _usersByRole.Clear();
+
+            if (_sampleUsers == null) return;
+
+            foreach (var u in _sampleUsers)
+            {
+                _userById[u.UserId] = u;
+
+                if (!string.IsNullOrWhiteSpace(u.Email))
+                {
+                    var cleanEmail = u.Email.Trim();
+                    _userByEmail[cleanEmail] = u;
+                    _registeredEmailSet.Add(cleanEmail);
+                }
+
+                if (!string.IsNullOrWhiteSpace(u.UserRole))
+                {
+                    var role = u.UserRole.Trim();
+                    if (!_usersByRole.ContainsKey(role))
+                    {
+                        _usersByRole[role] = new List<AppUser>();
+                    }
+                    _usersByRole[role].Add(u);
+                }
+            }
         }
 
         private static void EnsureSampleData()
@@ -310,6 +359,8 @@ namespace PlacementPrep.Helpers
                         CreatedAt = new DateTime(2023, 11, 2, 9, 0, 0, DateTimeKind.Utc)
                     }
                 };
+
+                RebuildIndexes();
             }
         }
 
@@ -386,15 +437,20 @@ namespace PlacementPrep.Helpers
             }
         }
 
+        /// <summary>
+        /// O(1) primary key user lookup using Dictionary<int, AppUser>.
+        /// </summary>
         public AppUser GetById(int userId)
         {
             lock (SyncLock)
             {
-                var user = _sampleUsers.FirstOrDefault(u => u.UserId == userId);
-                return user == null ? null : CloneUser(user);
+                return _userById.TryGetValue(userId, out var user) ? CloneUser(user) : null;
             }
         }
 
+        /// <summary>
+        /// O(1) email user lookup using Dictionary<string, AppUser>.
+        /// </summary>
         public AppUser GetByEmail(string email)
         {
             if (string.IsNullOrWhiteSpace(email)) return null;
@@ -402,12 +458,13 @@ namespace PlacementPrep.Helpers
 
             lock (SyncLock)
             {
-                var user = _sampleUsers.FirstOrDefault(u =>
-                    string.Equals(u.Email, clean, StringComparison.OrdinalIgnoreCase));
-                return user == null ? null : CloneUser(user);
+                return _userByEmail.TryGetValue(clean, out var user) ? CloneUser(user) : null;
             }
         }
 
+        /// <summary>
+        /// O(1) email uniqueness verification using HashSet<string>.
+        /// </summary>
         public bool EmailExists(string email, int? excludeUserId = null)
         {
             if (string.IsNullOrWhiteSpace(email)) return false;
@@ -415,9 +472,26 @@ namespace PlacementPrep.Helpers
 
             lock (SyncLock)
             {
-                return _sampleUsers.Any(u =>
-                    string.Equals(u.Email, clean, StringComparison.OrdinalIgnoreCase) &&
-                    (!excludeUserId.HasValue || u.UserId != excludeUserId.Value));
+                if (_userByEmail.TryGetValue(clean, out var user))
+                {
+                    return !excludeUserId.HasValue || user.UserId != excludeUserId.Value;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Retrieves users belonging to a specific role using Dictionary<string, List<AppUser>>.
+        /// </summary>
+        public List<AppUser> GetUsersByRole(string role)
+        {
+            if (string.IsNullOrWhiteSpace(role)) return new List<AppUser>();
+
+            lock (SyncLock)
+            {
+                return _usersByRole.TryGetValue(role.Trim(), out var list)
+                    ? list.Select(CloneUser).ToList()
+                    : new List<AppUser>();
             }
         }
 
@@ -446,6 +520,7 @@ namespace PlacementPrep.Helpers
                 };
 
                 _sampleUsers.Insert(0, created);
+                RebuildIndexes();
                 return nextId;
             }
         }
@@ -468,6 +543,7 @@ namespace PlacementPrep.Helpers
                 existing.UserRole = user.UserRole;
                 existing.Department = string.IsNullOrWhiteSpace(user.Department) ? null : user.Department.Trim();
                 existing.AccountStatus = string.IsNullOrWhiteSpace(user.AccountStatus) ? "Active" : user.AccountStatus.Trim();
+                RebuildIndexes();
             }
         }
 

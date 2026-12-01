@@ -28,9 +28,97 @@ namespace PlacementPrep.Helpers
         private static List<StudentItem> _students;
         private static int _nextId = 100;
 
+        // C# Collections Implementation:
+        // 1. Dictionary<int, StudentItem> for O(1) lookup by primary StudentId.
+        private static readonly Dictionary<int, StudentItem> _studentById =
+            new Dictionary<int, StudentItem>();
+
+        // 2. Dictionary<string, StudentItem> for O(1) lookup by Enrollment ID (case-insensitive).
+        private static readonly Dictionary<string, StudentItem> _studentByEnrollmentId =
+            new Dictionary<string, StudentItem>(StringComparer.OrdinalIgnoreCase);
+
+        // 3. Dictionary<string, StudentItem> for O(1) lookup by Email (case-insensitive).
+        private static readonly Dictionary<string, StudentItem> _studentByEmail =
+            new Dictionary<string, StudentItem>(StringComparer.OrdinalIgnoreCase);
+
+        // 4. HashSet<string> for O(1) uniqueness checking of Enrollment IDs.
+        private static readonly HashSet<string> _enrollmentIdSet =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // 5. HashSet<string> for O(1) uniqueness checking of Student Emails.
+        private static readonly HashSet<string> _emailSet =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // 6. SortedDictionary<double, List<StudentItem>> maintaining students ordered by CGPA (descending).
+        private static readonly SortedDictionary<double, List<StudentItem>> _cgpaLeaderboard =
+            new SortedDictionary<double, List<StudentItem>>(Comparer<double>.Create((a, b) => b.CompareTo(a)));
+
+        // 7. Dictionary<string, HashSet<int>> multi-map mapping departments to student ID sets.
+        private static readonly Dictionary<string, HashSet<int>> _departmentStudentIndex =
+            new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
+
         static StudentRepository()
         {
             SeedSampleStudents();
+            RebuildIndexes();
+        }
+
+        /// <summary>
+        /// Rebuilds all secondary collection indexes (Dictionaries, HashSets, SortedDictionary) from the master list.
+        /// </summary>
+        private static void RebuildIndexes()
+        {
+            _studentById.Clear();
+            _studentByEnrollmentId.Clear();
+            _studentByEmail.Clear();
+            _enrollmentIdSet.Clear();
+            _emailSet.Clear();
+            _cgpaLeaderboard.Clear();
+            _departmentStudentIndex.Clear();
+
+            foreach (var s in _students)
+            {
+                IndexStudent(s);
+            }
+        }
+
+        private static void IndexStudent(StudentItem s)
+        {
+            if (s == null) return;
+
+            _studentById[s.StudentId] = s;
+
+            if (!string.IsNullOrWhiteSpace(s.EnrollmentId))
+            {
+                var cleanId = s.EnrollmentId.Trim();
+                _studentByEnrollmentId[cleanId] = s;
+                _enrollmentIdSet.Add(cleanId);
+            }
+
+            if (!string.IsNullOrWhiteSpace(s.Email))
+            {
+                var cleanEmail = s.Email.Trim();
+                _studentByEmail[cleanEmail] = s;
+                _emailSet.Add(cleanEmail);
+            }
+
+            // Index in SortedDictionary (CGPA leaderboard)
+            if (!_cgpaLeaderboard.ContainsKey(s.Cgpa))
+            {
+                _cgpaLeaderboard[s.Cgpa] = new List<StudentItem>();
+            }
+            _cgpaLeaderboard[s.Cgpa].Add(s);
+
+            // Inverted index for department -> student IDs
+            if (!string.IsNullOrWhiteSpace(s.Department))
+            {
+                var dept = s.Department.Trim();
+                if (!_departmentStudentIndex.ContainsKey(dept))
+                {
+                    _departmentStudentIndex[dept] = new HashSet<int>();
+                }
+                _departmentStudentIndex[dept].Add(s.StudentId);
+            }
         }
 
         public StudentKpiSummary GetKpiSummary()
@@ -52,12 +140,7 @@ namespace PlacementPrep.Helpers
         {
             lock (SyncLock)
             {
-                return _students
-                    .Select(s => s.Department)
-                    .Where(d => !string.IsNullOrWhiteSpace(d))
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .OrderBy(d => d)
-                    .ToList();
+                return _departmentStudentIndex.Keys.OrderBy(d => d).ToList();
             }
         }
 
@@ -74,27 +157,39 @@ namespace PlacementPrep.Helpers
             }
         }
 
+        /// <summary>
+        /// O(1) duplicate enrollment check using HashSet<string> and Dictionary index.
+        /// </summary>
         public bool EnrollmentIdExists(string enrollmentId, int? excludeStudentId)
         {
             if (string.IsNullOrWhiteSpace(enrollmentId)) return false;
 
             lock (SyncLock)
             {
-                return _students.Any(s =>
-                    string.Equals(s.EnrollmentId, enrollmentId.Trim(), StringComparison.OrdinalIgnoreCase) &&
-                    (!excludeStudentId.HasValue || s.StudentId != excludeStudentId.Value));
+                var clean = enrollmentId.Trim();
+                if (_studentByEnrollmentId.TryGetValue(clean, out var existing))
+                {
+                    return !excludeStudentId.HasValue || existing.StudentId != excludeStudentId.Value;
+                }
+                return false;
             }
         }
 
+        /// <summary>
+        /// O(1) duplicate email check using HashSet<string> and Dictionary index.
+        /// </summary>
         public bool EmailExists(string email, int? excludeStudentId)
         {
             if (string.IsNullOrWhiteSpace(email)) return false;
 
             lock (SyncLock)
             {
-                return _students.Any(s =>
-                    string.Equals(s.Email, email.Trim(), StringComparison.OrdinalIgnoreCase) &&
-                    (!excludeStudentId.HasValue || s.StudentId != excludeStudentId.Value));
+                var clean = email.Trim();
+                if (_studentByEmail.TryGetValue(clean, out var existing))
+                {
+                    return !excludeStudentId.HasValue || existing.StudentId != excludeStudentId.Value;
+                }
+                return false;
             }
         }
 
@@ -157,11 +252,35 @@ namespace PlacementPrep.Helpers
             }
         }
 
+        /// <summary>
+        /// O(1) primary key lookup using Dictionary<int, StudentItem>.
+        /// </summary>
         public StudentItem GetById(int studentId)
         {
             lock (SyncLock)
             {
-                return _students.FirstOrDefault(s => s.StudentId == studentId);
+                StudentItem item;
+                return _studentById.TryGetValue(studentId, out item) ? item : null;
+            }
+        }
+
+        /// <summary>
+        /// Retrieves top students ranked by CGPA using the SortedDictionary index.
+        /// </summary>
+        public List<StudentItem> GetTopStudentsByCgpa(int count)
+        {
+            lock (SyncLock)
+            {
+                var results = new List<StudentItem>();
+                foreach (var pair in _cgpaLeaderboard)
+                {
+                    foreach (var s in pair.Value)
+                    {
+                        results.Add(s);
+                        if (results.Count >= count) return results;
+                    }
+                }
+                return results;
             }
         }
 
@@ -189,6 +308,7 @@ namespace PlacementPrep.Helpers
                 student.CreatedAt = DateTime.UtcNow;
                 student.UpdatedAt = DateTime.UtcNow;
                 _students.Insert(0, student);
+                IndexStudent(student);
             }
         }
 
@@ -216,6 +336,8 @@ namespace PlacementPrep.Helpers
                 existing.PackageLpa = student.PackageLpa;
                 existing.TechnicalSkills = student.TechnicalSkills;
                 existing.UpdatedAt = DateTime.UtcNow;
+
+                RebuildIndexes();
             }
         }
 

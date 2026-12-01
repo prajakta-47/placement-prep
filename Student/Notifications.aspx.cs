@@ -23,19 +23,44 @@ namespace PlacementPrep
             public bool IsRead { get; set; }
         }
 
+        // C# Collections Implementation:
+        // 1. Dictionary<int, NotificationItem> for O(1) primary key retrieval and status toggle.
+        private Dictionary<int, NotificationItem> NotificationMap
+        {
+            get
+            {
+                if (Session["StudentNotificationMap"] == null)
+                {
+                    var map = new Dictionary<int, NotificationItem>();
+                    foreach (var item in GetInitialNotifications())
+                    {
+                        map[item.Id] = item;
+                    }
+                    Session["StudentNotificationMap"] = map;
+                }
+                return (Dictionary<int, NotificationItem>)Session["StudentNotificationMap"];
+            }
+            set
+            {
+                Session["StudentNotificationMap"] = value;
+            }
+        }
+
+        // Backward-compatible List projection
         private List<NotificationItem> NotificationData
         {
             get
             {
-                if (Session["StudentNotificationList"] == null)
-                {
-                    Session["StudentNotificationList"] = GetInitialNotifications();
-                }
-                return (List<NotificationItem>)Session["StudentNotificationList"];
+                return NotificationMap.Values.ToList();
             }
             set
             {
-                Session["StudentNotificationList"] = value;
+                var map = new Dictionary<int, NotificationItem>();
+                if (value != null)
+                {
+                    foreach (var item in value) map[item.Id] = item;
+                }
+                NotificationMap = map;
             }
         }
 
@@ -126,12 +151,12 @@ namespace PlacementPrep
 
         protected void btnMarkAllRead_Click(object sender, EventArgs e)
         {
-            var list = NotificationData;
-            foreach (var item in list)
+            var map = NotificationMap;
+            foreach (var kvp in map)
             {
-                item.IsRead = true;
+                kvp.Value.IsRead = true;
             }
-            NotificationData = list;
+            NotificationMap = map;
             litNotice.Text = "<strong>All Marked as Read!</strong> All unread alerts have been updated.";
             pnlNotice.Visible = true;
             BindNotifications();
@@ -142,12 +167,12 @@ namespace PlacementPrep
             if (e.CommandName == "ToggleRead")
             {
                 int id = Convert.ToInt32(e.CommandArgument);
-                var list = NotificationData;
-                var found = list.FirstOrDefault(x => x.Id == id);
-                if (found != null)
+                var map = NotificationMap;
+                // O(1) Dictionary lookup instead of O(N) linear search
+                if (map.TryGetValue(id, out var found))
                 {
                     found.IsRead = !found.IsRead;
-                    NotificationData = list;
+                    NotificationMap = map;
                 }
                 BindNotifications();
             }

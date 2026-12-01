@@ -87,81 +87,45 @@
                         <span style="font-size:14px; font-weight:800; color:var(--stu-teal);">
                             <asp:Label ID="lblQuestionNumber" runat="server" Text="Question 34 of 50" />
                         </span>
-                        <span class="difficulty-badge medium">Medium</span>
-                        <span style="font-size:10px; color:#64748b; font-weight:600;">Topic: Time, Speed &amp; Distance</span>
+                        <asp:Label ID="lblDifficulty" runat="server" CssClass="difficulty-badge medium" Text="Medium" />
+                        <asp:Label ID="lblTopic" runat="server" style="font-size:10px; color:#64748b; font-weight:600;" Text="Topic: Time, Speed &amp; Distance" />
                     </div>
-                    <div>
+                    <div style="display:flex; align-items:center; gap:8px;">
                         <asp:Label ID="lblStatusBadge" runat="server" CssClass="student-badge-incorrect" Text="&#10007; Incorrect (Your Choice: B)" />
+                        <asp:Button ID="btnBookmark" runat="server" CssClass="stu-btn-outline" style="font-size:10px; padding:3px 8px;" Text="&#9734; Bookmark" OnClick="btnBookmark_Click" />
                     </div>
                 </div>
 
                 <!-- Question Text -->
                 <div class="student-question-text">
-                    <asp:Literal ID="litQuestionText" runat="server" Text="Two trains running in opposite directions cross a man standing on the platform in 27 seconds and 17 seconds respectively and they cross each other in 23 seconds. The ratio of their speeds is:" />
+                    <asp:Literal ID="litQuestionText" runat="server" />
                 </div>
 
                 <!-- Options -->
-                <div class="student-options-list">
-                    <div class="student-option-box">
-                        <div class="student-option-label">
-                            <span class="student-option-letter">A</span>
-                            <span>1 : 3</span>
-                        </div>
-                    </div>
-
-                    <div class="student-option-box your-choice">
-                        <div class="student-option-label">
-                            <span class="student-option-letter">B</span>
-                            <span>2 : 3</span>
-                        </div>
-                        <span style="font-size:9.5px; font-weight:800; color:#dc2626;">YOUR ANSWER</span>
-                    </div>
-
-                    <div class="student-option-box correct-choice">
-                        <div class="student-option-label">
-                            <span class="student-option-letter">C</span>
-                            <span>3 : 2</span>
-                        </div>
-                        <span style="font-size:9.5px; font-weight:800; color:#059669;">&#10003; CORRECT ANSWER</span>
-                    </div>
-
-                    <div class="student-option-box">
-                        <div class="student-option-label">
-                            <span class="student-option-letter">D</span>
-                            <span>3 : 4</span>
-                        </div>
-                    </div>
-                </div>
+                <asp:Literal ID="litOptionsList" runat="server" />
 
                 <!-- Explanation Box -->
                 <div class="student-explanation-box">
                     <strong style="color:var(--stu-text); font-size:11px; display:block; margin-bottom:6px;">Step-by-Step Explanation:</strong>
-                    <p style="margin:0 0 6px;">Let the speeds of the two trains be <em>x</em> m/sec and <em>y</em> m/sec respectively.</p>
-                    <p style="margin:0 0 6px;">Then, length of the first train = <strong>27x</strong> meters, and length of the second train = <strong>17y</strong> meters.</p>
-                    <p style="margin:0 0 6px;">When crossing each other in opposite directions, relative speed = <em>(x + y)</em> m/sec.</p>
-                    <p style="margin:0 0 6px;">Total distance = 27x + 17y. Time taken = 23 seconds.</p>
-                    <p style="margin:0; font-family:Consolas, monospace; background:#fff; padding:6px 10px; border-radius:4px; border:1px solid #e2e8f0; display:inline-block;">
-                        (27x + 17y) / (x + y) = 23  &rArr;  27x + 17y = 23x + 23y  &rArr;  4x = 6y  &rArr;  x/y = 3/2
-                    </p>
+                    <asp:Literal ID="litExplanation" runat="server" />
                 </div>
 
                 <!-- Shortcut Tip -->
                 <div class="student-shortcut-tip">
-                    <strong style="display:block; margin-bottom:2px;">&#9889; Speed Shortcut (Alligation Rule):</strong>
-                    You can solve this in under 15 seconds using alligation on times: 
-                    <br />
-                    Train 1 (27) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Train 2 (17)
-                    <br />
-                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Mean Time: 23
-                    <br />
-                    Difference: (23 - 17) = 6 &nbsp;&nbsp;&nbsp;&nbsp; (27 - 23) = 4 &nbsp;&rArr;&nbsp; Ratio = 6 : 4 = <strong>3 : 2</strong>.
+                    <asp:Literal ID="litShortcut" runat="server" />
                 </div>
 
                 <!-- Bottom Navigation within Questions -->
                 <div class="student-question-nav">
-                    <asp:Button ID="btnPrevQuestion" runat="server" CssClass="stu-btn-outline" Text="&larr; Previous Question" OnClick="btnPrevQuestion_Click" />
-                    <span style="font-size:10px; color:#64748b;">Time Spent: <strong style="color:var(--stu-text);">4m 32s</strong> (Benchmark: 1m 15s)</span>
-                    <asp:Button ID="btnNextQuestion" runat="server" CssClass="stu-btn-primary" Text="Next Question &rarr;" OnClick="btnNextQuestion_Click" />
+                    <div style="display:flex; gap:6px;">
+                        <asp:Button ID="btnPrevQuestion" runat="server" CssClass="stu-btn-outline" Text="&larr; Prev (LinkedList)" OnClick="btnPrevQuestion_Click" />
+                        <asp:Button ID="btnBackVisited" runat="server" CssClass="stu-btn-outline" Text="&#8630; Back (Stack)" OnClick="btnBackVisited_Click" />
+                    </div>
+                    <span style="font-size:10px; color:#64748b;">
+                        Time Spent: <strong style="color:var(--stu-text);"><asp:Label ID="lblTimeSpent" runat="server" Text="4m 32s" /></strong> 
+                        (Benchmark: <asp:Label ID="lblBenchmarkTime" runat="server" Text="1m 15s" />)
+                    </span>
+                    <asp:Button ID="btnNextQuestion" runat="server" CssClass="stu-btn-primary" Text="Next (LinkedList) &rarr;" OnClick="btnNextQuestion_Click" />
                 </div>
             </div>
 
