@@ -34,7 +34,7 @@
 
             <div class="student-score-circle-wrap">
                 <div class="student-score-circle">
-                    <strong>85%</strong>
+                    <strong><asp:Label ID="lblOverallPercent" runat="server" Text="85%" /></strong>
                     <small>OVERALL SCORE</small>
                 </div>
             </div>
@@ -49,7 +49,7 @@
                 </div>
                 <div class="student-metric-data">
                     <small>Accuracy</small>
-                    <strong>92% <span style="font-size:10px; color:#10b981; font-weight:700;">+4%</span></strong>
+                    <strong><asp:Label ID="lblAccuracyPercent" runat="server" Text="92%" /> <span style="font-size:10px; color:#10b981; font-weight:700;">Live</span></strong>
                 </div>
             </div>
 
@@ -59,7 +59,7 @@
                 </div>
                 <div class="student-metric-data">
                     <small>Time Taken</small>
-                    <strong>45m <span style="font-size:10px; color:#64748b; font-weight:normal;">/ 60m</span></strong>
+                    <strong><asp:Label ID="lblTimeTaken" runat="server" Text="45m" /> <span style="font-size:10px; color:#64748b; font-weight:normal;"><asp:Label ID="lblTimeAllowed" runat="server" Text="/ 60m" /></span></strong>
                 </div>
             </div>
 
@@ -69,7 +69,7 @@
                 </div>
                 <div class="student-metric-data">
                     <small>Percentile Rank</small>
-                    <strong>94th <span style="font-size:10px; color:#64748b; font-weight:normal;">Cohort</span></strong>
+                    <strong><asp:Label ID="lblPercentile" runat="server" Text="94th" /> <span style="font-size:10px; color:#64748b; font-weight:normal;">Cohort</span></strong>
                 </div>
             </div>
 
@@ -80,17 +80,17 @@
             <div class="student-breakdown-header">
                 <span>Question Breakdown</span>
                 <div class="student-breakdown-legend">
-                    <span><i class="breakdown-dot-correct"></i> Correct: <strong>42</strong></span>
-                    <span><i class="breakdown-dot-incorrect"></i> Incorrect: <strong>5</strong></span>
-                    <span><i class="breakdown-dot-unanswered"></i> Unanswered: <strong>3</strong></span>
-                    <span style="color:#64748b;">(Total: 50 Questions)</span>
+                    <span><i class="breakdown-dot-correct"></i> Correct: <strong><asp:Label ID="lblCorrectCount" runat="server" Text="42" /></strong></span>
+                    <span><i class="breakdown-dot-incorrect"></i> Incorrect: <strong><asp:Label ID="lblIncorrectCount" runat="server" Text="5" /></strong></span>
+                    <span><i class="breakdown-dot-unanswered"></i> Unanswered: <strong><asp:Label ID="lblUnansweredCount" runat="server" Text="3" /></strong></span>
+                    <span style="color:#64748b;"><asp:Label ID="lblTotalQuestions" runat="server" Text="(Total: 50 Questions)" /></span>
                 </div>
             </div>
 
             <div class="student-breakdown-bar">
-                <div style="width:84%; background:#10b981;" title="42 Correct"></div>
-                <div style="width:10%; background:#ef4444;" title="5 Incorrect"></div>
-                <div style="width:6%; background:#cbd5e1;" title="3 Unanswered"></div>
+                <div id="barCorrect" runat="server" style="width:84%; background:#10b981;" title="Correct"></div>
+                <div id="barIncorrect" runat="server" style="width:10%; background:#ef4444;" title="Incorrect"></div>
+                <div id="barUnanswered" runat="server" style="width:6%; background:#cbd5e1;" title="Unanswered"></div>
             </div>
         </section>
 

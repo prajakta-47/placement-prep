@@ -179,6 +179,13 @@ namespace PlacementPrep
         /// </summary>
         private HashSet<string> GetStudentSkills()
         {
+            string fileParam = Request.QueryString["id"] ?? Request.QueryString["file"];
+            var resume = StudentProgressStore.GetResume(fileParam) ?? StudentProgressStore.GetLatestResume();
+            if (resume != null && resume.Skills != null && resume.Skills.Count > 0)
+            {
+                return new HashSet<string>(resume.Skills, StringComparer.OrdinalIgnoreCase);
+            }
+
             // Default skills for candidate profile (Aarav Sharma / Demo Candidate)
             return new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {

@@ -12,8 +12,8 @@
 <div class="student-dashboard">
 
     <section class="student-welcome">
-        <h1>Welcome, Vishal!</h1>
-        <p>You have 2 scheduled tests this week. Keep up the momentum.</p>
+        <h1>Welcome, <asp:Label ID="lblStudentName" runat="server" Text="Candidate" />!</h1>
+        <p><asp:Label ID="lblWelcomeSubtitle" runat="server" Text="You have scheduled tests and AI interview modules ready." /></p>
     </section>
 
     <div class="student-dashboard-grid">
@@ -50,8 +50,8 @@
                         <span>•</span>
                         <span>50 Questions</span>
                     </div>
-                    <a class="student-module-action" href="<%= ResolveUrl("~/Student/Quantitative.aspx") %>">
-                        Review Syllabus
+                    <a class="student-module-action" href="<%= ResolveUrl("~/Student/TestRunner.aspx?cat=Quant") %>">
+                        Start Practice Test &rarr;
                     </a>
                 </article>
 
@@ -73,10 +73,10 @@
                         </div>
                         <div class="student-progress-label">
                             <span>Progress</span>
-                            <strong>68%</strong>
+                            <strong><asp:Label ID="lblTechMastery" runat="server" Text="68%" /></strong>
                         </div>
                         <div class="student-progress-track">
-                            <div class="student-progress-fill" style="width:68%"></div>
+                            <div id="barTechMastery" runat="server" class="student-progress-fill" style="width:68%"></div>
                         </div>
                     </article>
 
@@ -87,24 +87,24 @@
                         </div>
                         <div class="student-progress-label">
                             <span>Progress</span>
-                            <strong>42%</strong>
+                            <strong><asp:Label ID="lblQuantMastery" runat="server" Text="42%" /></strong>
                         </div>
                         <div class="student-progress-track">
-                            <div class="student-progress-fill" style="width:42%"></div>
+                            <div id="barQuantMastery" runat="server" class="student-progress-fill" style="width:42%"></div>
                         </div>
                     </article>
 
                     <article class="student-mastery-card">
                         <div class="student-mastery-title">
                             <span class="student-mastery-icon">♙</span>
-                            <span>Soft Skills</span>
+                            <span>Interview &amp; Soft Skills</span>
                         </div>
                         <div class="student-progress-label">
                             <span>Progress</span>
-                            <strong>85%</strong>
+                            <strong><asp:Label ID="lblSoftMastery" runat="server" Text="85%" /></strong>
                         </div>
                         <div class="student-progress-track">
-                            <div class="student-progress-fill" style="width:85%"></div>
+                            <div id="barSoftMastery" runat="server" class="student-progress-fill" style="width:85%"></div>
                         </div>
                     </article>
 
@@ -143,10 +143,13 @@
         <aside class="student-secondary-column">
 
             <section class="student-resume-card">
-                <h2>Pick up where you left off</h2>
-                <p>System Design Fundamentals - Module 3</p>
+                <h2>Build or Analyze Resume</h2>
+                <p>Use Google Gemini AI to score your resume or create an ATS PDF.</p>
+                <a class="student-resume-button" href="<%= ResolveUrl("~/Student/ResumeBuilder.aspx") %>" style="margin-bottom:8px;">
+                    &#9998; &nbsp; Open AI Resume Builder
+                </a>
                 <a class="student-resume-button" href="<%= ResolveUrl("~/Student/InterviewPrep.aspx") %>">
-                    ▶ &nbsp; Resume Last Module
+                    &#9654; &nbsp; Start AI Mock Interview
                 </a>
             </section>
 

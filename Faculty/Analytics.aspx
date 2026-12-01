@@ -54,24 +54,24 @@
                 <div style="display:flex; flex-direction:column; gap:12px; margin-top:14px; font-size:11px;">
                     <div>
                         <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                            <span>Strong Fit (>80%)</span>
-                            <strong>48% (96 students)</strong>
+                            <span>Strong Fit (&gt;80%)</span>
+                            <strong><asp:Label ID="lblStrongFit" runat="server" Text="48% (96 students)" /></strong>
                         </div>
-                        <div class="faculty-readiness-track"><div class="faculty-readiness-fill" style="width:48%;"></div></div>
+                        <div class="faculty-readiness-track"><div id="barStrongFit" runat="server" class="faculty-readiness-fill" style="width:48%;"></div></div>
                     </div>
                     <div>
                         <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
                             <span>On Track (65% - 80%)</span>
-                            <strong>38% (76 students)</strong>
+                            <strong><asp:Label ID="lblOnTrack" runat="server" Text="38% (76 students)" /></strong>
                         </div>
-                        <div class="faculty-readiness-track"><div class="faculty-readiness-fill" style="width:38%; background:#2563eb;"></div></div>
+                        <div class="faculty-readiness-track"><div id="barOnTrack" runat="server" class="faculty-readiness-fill" style="width:38%; background:#2563eb;"></div></div>
                     </div>
                     <div>
                         <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                            <span>Needs Remediation (<65%)</span>
-                            <strong>14% (28 students)</strong>
+                            <span>Needs Remediation (&lt;65%)</span>
+                            <strong><asp:Label ID="lblNeedsReview" runat="server" Text="14% (28 students)" /></strong>
                         </div>
-                        <div class="faculty-readiness-track"><div class="faculty-readiness-fill" style="width:14%; background:#dc2626;"></div></div>
+                        <div class="faculty-readiness-track"><div id="barNeedsReview" runat="server" class="faculty-readiness-fill" style="width:14%; background:#dc2626;"></div></div>
                     </div>
                 </div>
             </section>

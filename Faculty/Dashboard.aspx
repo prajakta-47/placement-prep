@@ -36,9 +36,9 @@
                         </span>
                         <span class="faculty-tag">APTITUDE</span>
                     </div>
-                    <div class="faculty-metric-value">78%</div>
+                    <div class="faculty-metric-value"><asp:Label ID="lblAptitudeAvg" runat="server" Text="78%" /></div>
                     <div class="faculty-metric-caption">Average Clear Rate</div>
-                    <div class="faculty-metric-change">↗ +4% from last mock</div>
+                    <div class="faculty-metric-change">↗ Live cohort average</div>
                 </article>
 
                 <article class="faculty-metric-card">
@@ -50,7 +50,7 @@
                         </span>
                         <span class="faculty-tag">TECHNICAL</span>
                     </div>
-                    <div class="faculty-metric-value">62%</div>
+                    <div class="faculty-metric-value"><asp:Label ID="lblReadinessAvg" runat="server" Text="62%" /></div>
                     <div class="faculty-metric-caption">DSA Proficiency Level</div>
                     <div class="faculty-metric-change neutral">→ Stable performance</div>
                 </article>
@@ -122,43 +122,20 @@
                 </div>
 
                 <div class="faculty-timeline">
-
-                    <article class="faculty-timeline-item">
-                        <span class="faculty-timeline-marker">✓</span>
-                        <div class="faculty-activity-content">
-                            <div class="faculty-activity-title">
-                                <strong>Mock Test 4</strong>
-                                <small>2h ago</small>
-                            </div>
-                            <p>Results published for Aptitude Mock 4. Average score:
-                                <span>72%</span>. 164 students participated.</p>
-                        </div>
-                    </article>
-
-                    <article class="faculty-timeline-item">
-                        <span class="faculty-timeline-marker">◷</span>
-                        <div class="faculty-activity-content">
-                            <div class="faculty-activity-title">
-                                <strong>Curriculum Update</strong>
-                                <small>Yesterday</small>
-                            </div>
-                            <p>Added Dynamic Programming &amp; Graph Theory problem set
-                                aligned with Amazon &amp; Tech Mahindra drive tracks.</p>
-                        </div>
-                    </article>
-
-                    <article class="faculty-timeline-item">
-                        <span class="faculty-timeline-marker">✣</span>
-                        <div class="faculty-activity-content">
-                            <div class="faculty-activity-title">
-                                <strong>Resume Verification Call</strong>
-                                <small>3 days ago</small>
-                            </div>
-                            <p>Coordinator notified 36 candidates to re-submit updated
-                                ATS-friendly resumes for slot confirmation.</p>
-                        </div>
-                    </article>
-
+                    <asp:Repeater ID="rptRecentLogs" runat="server">
+                        <ItemTemplate>
+                            <article class="faculty-timeline-item">
+                                <span class="faculty-timeline-marker">&#10003;</span>
+                                <div class="faculty-activity-content">
+                                    <div class="faculty-activity-title">
+                                        <strong><%# HttpUtility.HtmlEncode((string)Eval("EventName")) %></strong>
+                                        <small><%# Eval("Timestamp", "{0:MMM dd, HH:mm}") %></small>
+                                    </div>
+                                    <p><%# HttpUtility.HtmlEncode((string)Eval("ActionSynopsis")) %></p>
+                                </div>
+                            </article>
+                        </ItemTemplate>
+                    </asp:Repeater>
                 </div>
             </section>
 
@@ -170,10 +147,10 @@
             <!-- Placement readiness -->
             <section class="faculty-readiness-card">
                 <div class="faculty-readiness-label">READY FOR PLACEMENT</div>
-                <div class="faculty-readiness-number">142<span> / 200</span></div>
+                <div class="faculty-readiness-number"><asp:Label ID="lblReadyCount" runat="server" Text="142" /><span> / <asp:Label ID="lblTotalCohort" runat="server" Text="200" /></span></div>
                 <div class="faculty-readiness-caption">Students crossing minimum threshold</div>
                 <div class="faculty-readiness-track">
-                    <div class="faculty-readiness-fill"></div>
+                    <div id="barReadyFill" runat="server" class="faculty-readiness-fill"></div>
                 </div>
             </section>
 
@@ -236,40 +213,20 @@
                 </div>
 
                 <div class="faculty-schedule-list">
-
-                    <article class="faculty-schedule-item">
-                        <div class="faculty-date-box">
-                            <small>OCT</small>
-                            <strong>12</strong>
-                        </div>
-                        <div class="faculty-schedule-details">
-                            <strong>Tech Mahindra - Mock Interview</strong>
-                            <small>◷ 10:00 AM - 01:00 PM</small>
-                        </div>
-                    </article>
-
-                    <article class="faculty-schedule-item">
-                        <div class="faculty-date-box">
-                            <small>OCT</small>
-                            <strong>15</strong>
-                        </div>
-                        <div class="faculty-schedule-details">
-                            <strong>Advanced DSA Assessment</strong>
-                            <small>◷ 02:00 PM - 03:30 PM</small>
-                        </div>
-                    </article>
-
-                    <article class="faculty-schedule-item">
-                        <div class="faculty-date-box">
-                            <small>OCT</small>
-                            <strong>19</strong>
-                        </div>
-                        <div class="faculty-schedule-details">
-                            <strong>Accenture Technical Round Screening</strong>
-                            <small>◷ 11:30 AM - 01:30 PM</small>
-                        </div>
-                    </article>
-
+                    <asp:Repeater ID="rptUpcomingDrives" runat="server">
+                        <ItemTemplate>
+                            <article class="faculty-schedule-item">
+                                <div class="faculty-date-box">
+                                    <small>DRIVE</small>
+                                    <strong><%# Eval("DriveId") %></strong>
+                                </div>
+                                <div class="faculty-schedule-details">
+                                    <strong><%# HttpUtility.HtmlEncode((string)Eval("CompanyName")) %> - <%# HttpUtility.HtmlEncode((string)Eval("JobTitle")) %></strong>
+                                    <small>&#9719; <%# HttpUtility.HtmlEncode((string)Eval("EventDate")) %> &bull; <%# HttpUtility.HtmlEncode((string)Eval("TimeWindow")) %></small>
+                                </div>
+                            </article>
+                        </ItemTemplate>
+                    </asp:Repeater>
                 </div>
             </section>
 

@@ -111,6 +111,40 @@ namespace PlacementPrep
         {
             if (!IsPostBack)
             {
+                string attemptId = Request.QueryString["attemptId"];
+                var attempt = !string.IsNullOrWhiteSpace(attemptId)
+                    ? StudentProgressStore.GetTestAttempt(attemptId)
+                    : null;
+
+                if (attempt != null && attempt.Questions != null && attempt.Questions.Count > 0)
+                {
+                    lock (QuestionBank)
+                    {
+                        foreach (var item in attempt.Questions)
+                        {
+                            QuestionBank[item.Number] = new ReviewQuestion
+                            {
+                                Number = item.Number,
+                                Prompt = item.Prompt,
+                                OptionA = item.OptionA,
+                                OptionB = item.OptionB,
+                                OptionC = item.OptionC,
+                                OptionD = item.OptionD,
+                                CorrectChoice = item.CorrectOption,
+                                UserChoice = item.UserChoice,
+                                StatusClass = item.StatusClass,
+                                Topic = item.Topic,
+                                Difficulty = item.Difficulty,
+                                ExplanationHtml = HttpUtility.HtmlEncode(item.Explanation ?? "Review the formula and step-by-step approach."),
+                                ShortcutTipHtml = "Focus on elimination and unit-check verification.",
+                                TimeSpent = "45s",
+                                BenchmarkTime = "60s"
+                            };
+                        }
+                    }
+                    CurrentQuestionNumber = attempt.Questions[0].Number;
+                }
+
                 LoadQuestion(CurrentQuestionNumber, recordHistory: false);
                 BindPalette();
             }

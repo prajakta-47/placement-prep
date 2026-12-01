@@ -68,6 +68,10 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v6h5M9 13h6m-6 4h6"/></svg>
                     <span>Resume Analyzer</span>
                 </a>
+                <a class="student-side-link" href="<%= ResolveUrl("~/Student/ResumeBuilder.aspx") %>">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    <span>Resume Builder</span>
+                </a>
                 <a class="student-side-link" href="<%= ResolveUrl("~/Student/InterviewPrep.aspx") %>">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M9 7V5a3 3 0 0 1 6 0v2m-3 5v3"/></svg>
                     <span>Interview Prep</span>
@@ -116,6 +120,7 @@
                 var isQuantitative = path.indexOf('quantitative') !== -1 || path.indexOf('testresults') !== -1 || path.indexOf('testreview') !== -1;
                 var isCoding = path.indexOf('codingproblems') !== -1 || path.indexOf('problemdetails') !== -1 || path.indexOf('codeeditor') !== -1;
                 var isResume = path.indexOf('resumeanalyzer') !== -1 || path.indexOf('resumeviewer') !== -1 || path.indexOf('airesumeanalysis') !== -1 || path.indexOf('skillgapanalysis') !== -1;
+                var isResumeBuilder = path.indexOf('resumebuilder') !== -1;
                 var isInterview = path.indexOf('interviewprep') !== -1 || path.indexOf('liveinterview') !== -1 || path.indexOf('interviewfeedback') !== -1;
                 var isFeedback = path.indexOf('feedbackhub') !== -1;
                 var isMockTests = path.indexOf('mocktests') !== -1;
@@ -143,6 +148,8 @@
                     markSelectorActive('.student-side-link[href*="Quantitative"]');
                 } else if (isCoding) {
                     markSelectorActive('.student-side-link[href*="CodingProblems"]');
+                } else if (isResumeBuilder) {
+                    markSelectorActive('.student-side-link[href*="ResumeBuilder"]');
                 } else if (isResume) {
                     markSelectorActive('.student-side-link[href*="ResumeAnalyzer"]');
                 } else if (isInterview) {

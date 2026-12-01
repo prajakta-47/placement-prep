@@ -22,19 +22,12 @@
         </div>
 
         <div class="heading-actions">
-            <button type="button" class="action-button">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 4px;" aria-hidden="true">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                    <polyline points="7 10 12 15 17 10"></polyline>
-                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>Export Data
-            </button>
-            <button type="button" class="action-button primary">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 4px;" aria-hidden="true">
-                    <line x1="12" y1="5" x2="12" y2="19"></line>
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                </svg>New Placement Drive
-            </button>
+            <asp:LinkButton ID="btnExportData" runat="server" CssClass="action-button" OnClick="btnExportData_Click">
+                Export Data (CSV)
+            </asp:LinkButton>
+            <a href="<%= ResolveUrl("~/Admin/ManageDrives.aspx") %>" class="action-button primary" style="text-decoration:none;">
+                + New Placement Drive
+            </a>
         </div>
     </div>
 
@@ -57,7 +50,7 @@
                             </svg>
                         </span>
                     </div>
-                    <div class="metric-value">12,450</div>
+                    <div class="metric-value"><asp:Label ID="lblTotalUsers" runat="server" Text="12,450" /></div>
                     <div class="metric-change"><strong>+12%</strong> vs last month</div>
                 </div>
 
@@ -71,7 +64,7 @@
                             </svg>
                         </span>
                     </div>
-                    <div class="metric-value">8,192</div>
+                    <div class="metric-value"><asp:Label ID="lblActiveStudents" runat="server" Text="8,192" /></div>
                     <div class="metric-change"><strong>+5%</strong> vs last month</div>
                 </div>
 
@@ -85,7 +78,7 @@
                             </svg>
                         </span>
                     </div>
-                    <div class="metric-value">2,486</div>
+                    <div class="metric-value"><asp:Label ID="lblQuestionBank" runat="server" Text="2,486" /></div>
                     <div class="metric-change"><strong>+18%</strong> vs last month</div>
                 </div>
 
@@ -99,7 +92,7 @@
                             </svg>
                         </span>
                     </div>
-                    <div class="metric-value">124</div>
+                    <div class="metric-value"><asp:Label ID="lblActiveTests" runat="server" Text="124" /></div>
                     <div class="metric-change"><strong>+8</strong> this week</div>
                 </div>
 
@@ -218,50 +211,21 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>
-                                    <span class="drive-logo">AZ</span>
-                                    <span class="drive-name">Amazon SDE-1 Assessment</span>
-                                    <span class="drive-description">Cloud &amp; Distributed Systems</span>
-                                </td>
-                                <td>2024 CS/IT</td>
-                                <td>620 Students</td>
-                                <td>Jun 14 - Jun 16</td>
-                                <td><span class="status-badge good">Active</span></td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <span class="drive-logo">MS</span>
-                                    <span class="drive-name">Microsoft SWE Campus Challenge</span>
-                                    <span class="drive-description">Algorithm &amp; System Fundamentals</span>
-                                </td>
-                                <td>2024 All Branches</td>
-                                <td>1,140 Students</td>
-                                <td>Jun 20 - Jun 22</td>
-                                <td><span class="status-badge scheduled">Scheduled</span></td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <span class="drive-logo">GS</span>
-                                    <span class="drive-name">Goldman Sachs Quantitative Aptitude</span>
-                                    <span class="drive-description">Math, Logic &amp; Financial Mechanics</span>
-                                </td>
-                                <td>2025 Honors Cohort</td>
-                                <td>480 Students</td>
-                                <td>Jun 12 - Jun 13</td>
-                                <td><span class="status-badge good">Active</span></td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <span class="drive-logo">CS</span>
-                                    <span class="drive-name">Cisco Systems Network Engineer Role</span>
-                                    <span class="drive-description">Core TCP/IP, OS &amp; Security</span>
-                                </td>
-                                <td>2024 ECE/Telecom</td>
-                                <td>310 Students</td>
-                                <td>Jun 25 - Jun 26</td>
-                                <td><span class="status-badge scheduled">Scheduled</span></td>
-                            </tr>
+                            <asp:Repeater ID="rptRecentDrives" runat="server">
+                                <ItemTemplate>
+                                    <tr>
+                                        <td>
+                                            <span class="drive-logo"><%# HttpUtility.HtmlEncode((string)Eval("ShortLogo")) %></span>
+                                            <span class="drive-name"><%# HttpUtility.HtmlEncode((string)Eval("CompanyName")) %> — <%# HttpUtility.HtmlEncode((string)Eval("JobRole")) %></span>
+                                            <span class="drive-description"><%# HttpUtility.HtmlEncode((string)Eval("WorkLocation")) %></span>
+                                        </td>
+                                        <td><%# HttpUtility.HtmlEncode((string)Eval("EligibleDepartments")) %></td>
+                                        <td><%# Eval("ApplicantCount") %> Students</td>
+                                        <td><%# Eval("DriveDateFormatted") %></td>
+                                        <td><span class="status-badge good"><%# HttpUtility.HtmlEncode((string)Eval("DriveStatus")) %></span></td>
+                                    </tr>
+                                </ItemTemplate>
+                            </asp:Repeater>
                         </tbody>
                     </table>
                 </div>
@@ -356,56 +320,20 @@
                 </div>
 
                 <div class="activity-list">
-                    <div class="activity-item">
-                        <div class="activity-title">New coding problem added: LRU Cache II</div>
-                        <div class="activity-meta">
-                            <span>2 mins ago</span>
-                            <span class="activity-tag">Placements Lead</span>
-                        </div>
-                    </div>
-
-                    <div class="activity-item">
-                        <div class="activity-title">Aptitude question updated: System Probability Set 4</div>
-                        <div class="activity-meta">
-                            <span>18 mins ago</span>
-                            <span class="activity-tag">System</span>
-                        </div>
-                    </div>
-
-                    <div class="activity-item">
-                        <div class="activity-title">Technical question published: B-Tree Indexing</div>
-                        <div class="activity-meta">
-                            <span>35 mins ago</span>
-                            <span class="activity-tag">Admin</span>
-                        </div>
-                    </div>
-
-                    <div class="activity-item">
-                        <div class="activity-title">New faculty account created: Dr. Sharma</div>
-                        <div class="activity-meta">
-                            <span>1 hr ago</span>
-                            <span class="activity-tag">Super Admin</span>
-                        </div>
-                    </div>
-
-                    <div class="activity-item">
-                        <div class="activity-title">Batch 2024 roster imported (450 students)</div>
-                        <div class="activity-meta">
-                            <span>2 hrs ago</span>
-                            <span class="activity-tag">Admin</span>
-                        </div>
-                    </div>
-
-                    <div class="activity-item">
-                        <div class="activity-title">Mock Placement Test #4 published</div>
-                        <div class="activity-meta">
-                            <span>3 hrs ago</span>
-                            <span class="activity-tag">Admin</span>
-                        </div>
-                    </div>
+                    <asp:Repeater ID="rptRecentAudit" runat="server">
+                        <ItemTemplate>
+                            <div class="activity-item">
+                                <div class="activity-title"><%# HttpUtility.HtmlEncode((string)Eval("Action")) %>: <%# HttpUtility.HtmlEncode((string)Eval("TargetEntity")) %></div>
+                                <div class="activity-meta">
+                                    <span><%# Eval("Timestamp", "{0:MMM dd, HH:mm}") %></span>
+                                    <span class="activity-tag"><%# HttpUtility.HtmlEncode((string)Eval("ActorRole")) %></span>
+                                </div>
+                            </div>
+                        </ItemTemplate>
+                    </asp:Repeater>
                 </div>
 
-                <button type="button" class="audit-button">Open Full Audit Trail &rarr;</button>
+                <a href="<%= ResolveUrl("~/Admin/SystemLogs.aspx") %>" class="audit-button" style="display:block; text-align:center; text-decoration:none;">Open Full Audit Trail &rarr;</a>
             </section>
 
         </div>

@@ -84,9 +84,9 @@ The development scope includes:
 - SQL Server schema scripts for database design.
 - UI styling and interactive behavior using CSS and JavaScript.
 
-**Database Status:** The current development phase does not use a live database connection. Database-dependent functionality, ADO.NET integration, and persistent data storage are not yet part of this implementation.
+**Database Status:** This implementation uses thread-safe in-memory collections (`StudentProgressStore`, `UserRepository`, `QuestionRepository`, `FacultyDataStore`) and ASP.NET Session state, requiring zero external SQL Server setup to run. SQL Server DDL scripts remain available under `Database/` for optional future migration.
 
-**AI Status:** AI-powered resume analysis, mock interviews, and personalized feedback describe the intended platform capabilities. They should not be considered implemented unless the corresponding integrations are present in the codebase.
+**AI & Execution Status:** Google AI Studio (Gemini API) powers live AI Mock Interviews (`Student/LiveInterview.aspx`), AI Resume Parsing & ATS Scoring (`Student/ResumeAnalyzer.aspx`, `Student/ResumeViewer.aspx`, `Student/AIResumeAnalysis.aspx`), and the AI Resume Builder (`Student/ResumeBuilder.aspx`). Judge0 CE powers live code execution (`Student/CodeEditor.aspx`).
 
 ## Getting Started
 
@@ -168,12 +168,38 @@ Developed as an academic project focused on placement preparation, web applicati
 This project is intended for academic and educational purposes. A specific open-source license can be added if the project is distributed publicly.
 
 
-## APIS USED 
-Gemini API
-Used for AI-generated resume suggestions, interview questions, and feedback. Availability and free usage limits depend on the model and current terms.
+## APIs & Keys Used
 
-Judge0 API
-Executes submitted code in a controlled environment and returns output, errors, and execution details. It can support your Coding Problems module.
+### 1. AI Engine — Google AI Studio (Gemini) + Free OpenAI-Compatible Fallback (Pollinations / Groq / OpenRouter)
+- **Used For:**
+  - **AI Mock Interviewer (`Student/LiveInterview.aspx`):** Conducts multi-stage adaptive interviews, asks follow-up questions continuously until the student clicks **End Interview**, and generates the structured rubric evaluation for `InterviewFeedback.aspx` and `FeedbackHub.aspx`.
+  - **AI Resume Parser & ATS Analyzer (`Student/ResumeAnalyzer.aspx`, `Student/ResumeViewer.aspx`, `Student/AIResumeAnalysis.aspx`):** Parses uploaded `.pdf` / `.docx` / `.txt` resumes, extracts structured skills/experience/education, and computes ATS match scores & action plans.
+  - **AI Resume Builder (`Student/ResumeBuilder.aspx`):** Generates tailored summaries, rewrites experience/project bullets in STAR format, and suggests ATS keywords.
+- **Configuration (`Web.config` `<appSettings>`):**
+  ```xml
+  <!-- Auto tries Gemini first (if GeminiApiKey is valid) and automatically falls back to OpenAiCompatibleUrl -->
+  <add key="AiProvider" value="Auto" />
+  <add key="GeminiApiKey" value="YOUR_GOOGLE_AI_STUDIO_API_KEY" />
+  <add key="GeminiModel" value="gemini-2.5-flash" />
+  <add key="OpenAiCompatibleUrl" value="https://text.pollinations.ai/openai" />
+  <add key="OpenAiCompatibleKey" value="" />
+  <add key="OpenAiCompatibleModel" value="openai" />
+  ```
+- **Free Provider Options:**
+  1. **Pollinations AI (Default Fallback — Zero API Key Needed):** `OpenAiCompatibleUrl = https://text.pollinations.ai/openai`, `OpenAiCompatibleKey = ""`, `OpenAiCompatibleModel = openai`. Works out-of-the-box without signup.
+  2. **Groq (Free Tier, No Credit Card):** Get a free key at `https://console.groq.com`, set `AiProvider = OpenAICompatible`, `OpenAiCompatibleUrl = https://api.groq.com/openai/v1/chat/completions`, `OpenAiCompatibleModel = llama-3.3-70b-versatile`, and put your key in `OpenAiCompatibleKey` (or `secrets.config`).
+  3. **OpenRouter (Free `:free` Models):** Get a free key at `https://openrouter.ai`, set `OpenAiCompatibleUrl = https://openrouter.ai/api/v1/chat/completions`, and pick any `:free` model ID.
+  4. **Google AI Studio (Gemini):** Get a free key at `https://aistudio.google.com/apikey` and set `GeminiApiKey` in `secrets.config` (gitignored) or `Web.config` / `GEMINI_API_KEY` env var.
 
-Chart.js
-Displays graphs for student progress and skill gap analysis. It is a JavaScript library, not an external API.
+### 2. Judge0 CE API (Free Public Sandbox)
+- **Used For:** Real multi-language code compilation and execution (`C#`, `C++`, `Java`, `Python`, `JavaScript`) in `Student/CodeEditor.aspx`.
+- **Endpoint Used:** `https://ce.judge0.com/submissions?base64_encoded=false&wait=true`
+- **API Key:** Not required for the public `ce.judge0.com` endpoint. If using a RapidAPI-hosted Judge0 instance, set `Judge0ApiUrl` and `Judge0ApiKey` in `Web.config`:
+  ```xml
+  <add key="Judge0ApiUrl" value="https://ce.judge0.com" />
+  <add key="Judge0ApiKey" value="" />
+  ```
+
+### 3. Free Browser / Client-Side APIs (No API Key Required)
+- **Web Speech API (`SpeechRecognition` / `SpeechSynthesis`):** Optional voice dictation for student answers and spoken AI interviewer questions inside `Student/LiveInterview.aspx`.
+- **html2pdf.js (`0.10.1` via cdnjs):** Client-side PDF export for resumes built in `Student/ResumeBuilder.aspx`.

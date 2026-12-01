@@ -83,29 +83,20 @@
                     <h2 style="font-size:18px; font-weight:800; margin:0 0 4px; letter-spacing:-0.5px; color:var(--stu-text);">
                         <asp:Label ID="lblEditorProblemTitle" runat="server" Text="1. Two Sum" />
                     </h2>
-                    <span style="font-size:9.5px; color:#64748b;">Tags: Arrays, Hash Table &bull; Amazon, Google</span>
+                    <span style="font-size:9.5px; color:#64748b;"><asp:Label ID="lblProblemMeta" runat="server" Text="Tags: Arrays, Hash Table" /></span>
                 </div>
 
                 <div style="font-size:11px; line-height:1.6; color:#475569;">
                     <p style="margin:0 0 8px;">
-                        Given an array of integers <code>nums</code> and an integer <code>target</code>, return indices of the two numbers such that they add up to <code>target</code>.
-                    </p>
-                    <p style="margin:0 0 8px;">
-                        You may assume that each input would have <strong>exactly one solution</strong>, and you may not use the same element twice.
+                        <asp:Label ID="lblProblemStatement" runat="server" Text="Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target." />
                     </p>
                 </div>
 
                 <!-- Test Case Mini Example -->
                 <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:10px 12px; font-size:10.5px;">
-                    <strong style="color:var(--stu-text); display:block; margin-bottom:4px;">Sample 1:</strong>
-                    <code>nums = [2,7,11,15], target = 9</code><br />
-                    <span style="color:#059669; font-weight:700;">Output: [0, 1]</span>
-                </div>
-
-                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:10px 12px; font-size:10.5px;">
-                    <strong style="color:var(--stu-text); display:block; margin-bottom:4px;">Sample 2:</strong>
-                    <code>nums = [3,2,4], target = 6</code><br />
-                    <span style="color:#059669; font-weight:700;">Output: [1, 2]</span>
+                    <strong style="color:var(--stu-text); display:block; margin-bottom:4px;">Sample Input:</strong>
+                    <code><asp:Label ID="lblSampleInput" runat="server" Text="2 7 11 15 | 9" /></code><br />
+                    <span style="color:#059669; font-weight:700;">Expected Output: <asp:Label ID="lblSampleOutput" runat="server" Text="[0, 1]" /></span>
                 </div>
 
                 <!-- Constraints -->
@@ -119,7 +110,7 @@
                 </div>
 
                 <div class="student-shortcut-tip" style="margin-top:auto;">
-                    <strong>Notice:</strong> This web code editor runs in simulated evaluation mode. Code execution and verification are handled through testcase assertions directly in the browser session.
+                    <strong>Judge0 CE Sandbox:</strong> Code runs live against the free Judge0 CE execution API (<code>ce.judge0.com</code>).
                 </div>
             </div>
 
@@ -146,7 +137,7 @@
                     </div>
 
                     <div style="display:flex; align-items:center; gap:8px;">
-                        <span class="ide-sandbox-pill">&#9881; Simulation Mode</span>
+                        <span class="ide-sandbox-pill">&#9881; Judge0 CE Live</span>
                         <asp:Button ID="btnResetCode" runat="server" CssClass="btn-ide-run" Text="Reset" OnClick="btnResetCode_Click" style="padding:4px 8px; font-size:9.5px;" />
                     </div>
                 </div>

@@ -1,83 +1,138 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Web;
 using System.Web.UI;
+using Newtonsoft.Json;
+using PlacementPrep.Helpers;
 
 namespace PlacementPrep
 {
     public partial class ResumeViewer : System.Web.UI.Page
     {
-        private string _currentFileName = "jdoe_resume_v4_final.pdf";
-        public string CurrentFileName
-        {
-            get { return _currentFileName; }
-            set { _currentFileName = value; }
-        }
-
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!IsPostBack)
             {
-                string fileParam = Request.QueryString["file"];
-                if (!string.IsNullOrWhiteSpace(fileParam))
-                {
-                    CurrentFileName = PathSanitize(fileParam);
-                }
-
-                lblFileName.Text = CurrentFileName;
-                lnkGapAnalysis.NavigateUrl = string.Format("~/Student/SkillGapAnalysis.aspx?file={0}", HttpUtility.UrlEncode(CurrentFileName));
-                lnkFinalReport.NavigateUrl = string.Format("~/Student/AIResumeAnalysis.aspx?file={0}", HttpUtility.UrlEncode(CurrentFileName));
+                var record = ResolveCurrentResume();
+                BindResume(record);
             }
         }
 
-        private string PathSanitize(string input)
+        private ParsedResumeRecord ResolveCurrentResume()
         {
-            return System.IO.Path.GetFileName(input);
+            string idParam = Request.QueryString["id"];
+            string fileParam = Request.QueryString["file"];
+            string lookup = !string.IsNullOrWhiteSpace(idParam) ? idParam : fileParam;
+
+            var record = !string.IsNullOrWhiteSpace(lookup)
+                ? StudentProgressStore.GetResume(lookup)
+                : (StudentProgressStore.GetResume(Session["LatestResumeId"] as string) ?? StudentProgressStore.GetLatestResume());
+
+            if (record != null) return record;
+
+            return new ParsedResumeRecord
+            {
+                ResumeId = "SAMPLE",
+                FileName = !string.IsNullOrWhiteSpace(fileParam) ? System.IO.Path.GetFileName(fileParam) : "jdoe_resume_v4_final.pdf",
+                CandidateName = "Alexander Chen",
+                Email = "alex.chen@alum.mit.edu",
+                Phone = "(415) 555-0192",
+                Location = "San Francisco, CA",
+                LinkedIn = "linkedin.com/in/alexanderchen",
+                ExperienceYearsLabel = "Verified Candidate",
+                Summary = "Results-driven Software Engineer experienced in distributed systems, microservices, and full-stack web development.",
+                ParsabilityScore = 94,
+                AtsMatchScore = 82,
+                Education = new List<ResumeEducationItem>
+                {
+                    new ResumeEducationItem { Degree = "Master of Science in Computer Science", Institution = "Stanford University", Period = "2019 - 2021" },
+                    new ResumeEducationItem { Degree = "Bachelor of Science in Software Engineering", Institution = "UC Berkeley", Period = "2015 - 2019" }
+                },
+                Experience = new List<ResumeExperienceItem>
+                {
+                    new ResumeExperienceItem
+                    {
+                        Role = "Senior Backend Engineer",
+                        Company = "TechFlow Systems Inc.",
+                        Period = "2021 - Present",
+                        Bullets = new List<string>
+                        {
+                            "Architected scalable microservices using C#, Go, and gRPC serving high-throughput APIs.",
+                            "Reduced API latency by 40% through multi-tier Redis caching and query tuning."
+                        }
+                    }
+                },
+                Skills = new List<string> { "Python", "Kubernetes", "React.js", "TypeScript", "PostgreSQL", "AWS", "Docker", "C#" }
+            };
+        }
+
+        private void BindResume(ParsedResumeRecord r)
+        {
+            lblFileName.Text = r.FileName;
+            lblCandidateName.Text = r.CandidateName;
+            lblContactLine.Text = string.Join(" • ", new[] { r.Location, r.Phone, r.Email, r.LinkedIn }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            lblCandidateBadge.Text = "&#10003; " + HttpUtility.HtmlEncode(string.IsNullOrWhiteSpace(r.ExperienceYearsLabel) ? "Parsed Candidate" : r.ExperienceYearsLabel);
+            lblSummary.Text = string.IsNullOrWhiteSpace(r.Summary) ? "No summary extracted." : r.Summary;
+
+            rptSheetExperience.DataSource = r.Experience;
+            rptSheetExperience.DataBind();
+
+            rptSheetEducation.DataSource = r.Education;
+            rptSheetEducation.DataBind();
+
+            lblSheetSkills.Text = r.Skills != null && r.Skills.Count > 0 ? string.Join(", ", r.Skills) : "None extracted";
+
+            lblEduCount.Text = (r.Education?.Count ?? 0) + " Verified";
+            rptExtractedEducation.DataSource = r.Education;
+            rptExtractedEducation.DataBind();
+
+            lblExpCount.Text = (r.Experience?.Count ?? 0) + " Roles Found";
+            rptExtractedExperience.DataSource = r.Experience.Select(e => new
+            {
+                e.Role,
+                e.Company,
+                e.Period,
+                SummaryLine = e.Bullets != null && e.Bullets.Count > 0 ? e.Bullets[0] : "Details extracted"
+            }).ToList();
+            rptExtractedExperience.DataBind();
+
+            lblSkillsCount.Text = (r.Skills?.Count ?? 0) + " Identified";
+            rptSkills.DataSource = (r.Skills ?? new List<string>()).Select(s => new { Skill = s }).ToList();
+            rptSkills.DataBind();
+
+            lblParsabilityScore.Text = r.ParsabilityScore + " / 100";
+            barParsability.Style["width"] = Math.Max(10, Math.Min(100, r.ParsabilityScore)) + "%";
+
+            string query = "?id=" + HttpUtility.UrlEncode(r.ResumeId) + "&file=" + HttpUtility.UrlEncode(r.FileName);
+            lnkGapAnalysis.NavigateUrl = "~/Student/SkillGapAnalysis.aspx" + query;
+            lnkFinalReport.NavigateUrl = "~/Student/AIResumeAnalysis.aspx" + query;
         }
 
         protected void btnExportJson_Click(object sender, EventArgs e)
         {
-            string fileName = !string.IsNullOrEmpty(lblFileName.Text) ? lblFileName.Text : "resume_extracted.json";
-            string exportFileName = System.IO.Path.GetFileNameWithoutExtension(fileName) + "_extracted.json";
-
-            string jsonContent = string.Format(@"{{
-  ""documentName"": ""{0}"",
-  ""parsedTimestamp"": ""{1}"",
-  ""candidate"": {{
-    ""name"": ""Alexander Chen"",
-    ""email"": ""alex.chen@alum.mit.edu"",
-    ""phone"": ""(415) 555-0192"",
-    ""experienceYears"": 6,
-    ""atsScore"": 98
-  }},
-  ""education"": [
-    {{
-      ""degree"": ""Master of Science in Computer Science"",
-      ""institution"": ""Stanford University"",
-      ""graduationYear"": 2021
-    }},
-    {{
-      ""degree"": ""Bachelor of Science in Software Engineering"",
-      ""institution"": ""University of California, Berkeley"",
-      ""graduationYear"": 2019
-    }}
-  ],
-  ""experience"": [
-    {{
-      ""role"": ""Senior Backend Engineer"",
-      ""company"": ""TechFlow Systems Inc."",
-      ""period"": ""2021 - Present""
-    }},
-    {{
-      ""role"": ""Software Engineer II"",
-      ""company"": ""DataSphere Analytics"",
-      ""period"": ""2019 - 2021""
-    }}
-  ],
-  ""skills"": [
-    ""Python"", ""Kubernetes"", ""React.js"", ""TypeScript"", ""PostgreSQL"", ""AWS"", ""Docker"", ""Go / Golang""
-  ]
-}}", fileName, DateTime.UtcNow.ToString("o"));
+            var r = ResolveCurrentResume();
+            string exportFileName = System.IO.Path.GetFileNameWithoutExtension(r.FileName ?? "resume") + "_extracted.json";
+            string jsonContent = JsonConvert.SerializeObject(new
+            {
+                resumeId = r.ResumeId,
+                documentName = r.FileName,
+                parsedTimestamp = r.UploadedAt == default(DateTime) ? DateTime.UtcNow.ToString("o") : r.UploadedAt.ToString("o"),
+                candidate = new
+                {
+                    name = r.CandidateName,
+                    email = r.Email,
+                    phone = r.Phone,
+                    location = r.Location,
+                    parsabilityScore = r.ParsabilityScore,
+                    atsMatchScore = r.AtsMatchScore
+                },
+                summary = r.Summary,
+                education = r.Education,
+                experience = r.Experience,
+                skills = r.Skills
+            }, Formatting.Indented);
 
             Response.Clear();
             Response.ContentType = "application/json";

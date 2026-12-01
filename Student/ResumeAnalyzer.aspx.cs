@@ -5,6 +5,7 @@ using System.Linq;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using PlacementPrep.Helpers;
 
 namespace PlacementPrep
 {
@@ -117,12 +118,17 @@ namespace PlacementPrep
 
                 fileUploadResume.SaveAs(savePath);
 
+                string targetRole = Session["TargetInterviewRole"] as string ?? "Full Stack Software Engineer";
+                string aiWarning;
+                var parsed = ResumeAnalysisService.ParseAndEvaluateFile(savePath, originalFileName, targetRole, out aiWarning);
+                Session["LatestResumeId"] = parsed.ResumeId;
+
                 var uploads = Session["RecentUploads"] as List<ResumeUploadItem> ?? new List<ResumeUploadItem>();
                 uploads.Insert(0, new ResumeUploadItem
                 {
                     FileName = originalFileName,
                     UploadTimeAgo = "Uploaded just now",
-                    StatusText = "Ready for analysis",
+                    StatusText = string.IsNullOrEmpty(aiWarning) ? ("ATS " + parsed.AtsMatchScore + "%") : "Parsed (Offline)",
                     IsSuccess = true
                 });
 
@@ -136,8 +142,14 @@ namespace PlacementPrep
                 rptRecentUploads.DataBind();
                 lblStoredCount.Text = string.Format("{0} of 10 stored", uploads.Count);
 
-                string viewerUrl = ResolveUrl(string.Format("~/Student/ResumeViewer.aspx?file={0}", HttpUtility.UrlEncode(originalFileName)));
-                ShowAlert(string.Format("Resume <strong>{0}</strong> uploaded successfully. <a href='{1}' class='stu-alert-link'>Open in Resume Viewer &rarr;</a>", HttpUtility.HtmlEncode(originalFileName), viewerUrl), true);
+                string viewerUrl = ResolveUrl(string.Format("~/Student/ResumeViewer.aspx?id={0}&file={1}",
+                    HttpUtility.UrlEncode(parsed.ResumeId),
+                    HttpUtility.UrlEncode(originalFileName)));
+                string extraNote = string.IsNullOrEmpty(aiWarning)
+                    ? string.Format(" (Gemini ATS Score: <strong>{0}%</strong>)", parsed.AtsMatchScore)
+                    : string.Format(" <br/><small style='color:#92400e;'>Note: {0}</small>", HttpUtility.HtmlEncode(aiWarning));
+                ShowAlert(string.Format("Resume <strong>{0}</strong> processed.{1} <a href='{2}' class='stu-alert-link'>Open in Resume Viewer &rarr;</a>",
+                    HttpUtility.HtmlEncode(originalFileName), extraNote, viewerUrl), true);
             }
             catch (Exception ex)
             {

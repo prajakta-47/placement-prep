@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using PlacementPrep.Helpers;
 
 namespace PlacementPrep
 {
@@ -69,7 +70,35 @@ namespace PlacementPrep
 
         private void BindProblems()
         {
-            var query = AllProblemSet.AsEnumerable();
+            string userKey = Session["StudentEmail"] as string ?? "default";
+            var solvedIds = StudentProgressStore.GetSolvedProblemIds(userKey);
+            var submissions = StudentProgressStore.GetCodingSubmissions(userKey);
+            var attemptedIds = new HashSet<int>(submissions.Select(s => s.ProblemId));
+
+            var query = AllProblemSet.Select(p =>
+            {
+                if (solvedIds.Contains(p.Id))
+                {
+                    return new ProblemItem
+                    {
+                        Id = p.Id, Title = p.Title, Topic = p.Topic, Difficulty = p.Difficulty,
+                        DifficultyClass = p.DifficultyClass, AcceptanceRate = p.AcceptanceRate,
+                        Companies = p.Companies, Status = "Solved", StatusClass = "solved",
+                        StatusIcon = "&#10003;", ActionText = "Review"
+                    };
+                }
+                if (attemptedIds.Contains(p.Id))
+                {
+                    return new ProblemItem
+                    {
+                        Id = p.Id, Title = p.Title, Topic = p.Topic, Difficulty = p.Difficulty,
+                        DifficultyClass = p.DifficultyClass, AcceptanceRate = p.AcceptanceRate,
+                        Companies = p.Companies, Status = "Attempted", StatusClass = "attempted",
+                        StatusIcon = "&#9681;", ActionText = "Solve"
+                    };
+                }
+                return p;
+            }).AsEnumerable();
 
             // Search filter
             string search = txtSearchProblem.Text.Trim().ToLower();

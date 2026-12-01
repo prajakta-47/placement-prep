@@ -15,7 +15,7 @@
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                     <span class="ai-engine-badge">
                         <span class="engine-pulse"></span>
-                        <span>AI Engine v4.2 &bull; Adaptive Evaluator Active</span>
+                        <asp:Label ID="lblAiStatusBadge" runat="server" Text="Google Gemini AI • Adaptive Evaluator Active" />
                     </span>
                     <span style="font-size:10px; color:#64748b;">Latency: <strong>38ms</strong></span>
                 </div>
@@ -45,7 +45,7 @@
                 </div>
                 <div class="student-metric-data">
                     <small>Interview Readiness Score</small>
-                    <strong>78% <span style="font-size:10px; color:#10b981; font-weight:700;">+6% this week</span></strong>
+                    <strong><asp:Label ID="lblReadinessScore" runat="server" Text="78%" /> <span style="font-size:10px; color:#10b981; font-weight:700;">Live</span></strong>
                 </div>
             </div>
 
@@ -55,7 +55,7 @@
                 </div>
                 <div class="student-metric-data">
                     <small>Completed Simulations</small>
-                    <strong>4 Sessions <span style="font-size:10px; color:#64748b; font-weight:normal;">(Avg: 82%)</span></strong>
+                    <strong><asp:Label ID="lblCompletedCount" runat="server" Text="4 Sessions" /> <span style="font-size:10px; color:#64748b; font-weight:normal;"><asp:Label ID="lblAvgScore" runat="server" Text="(Avg: 82%)" /></span></strong>
                 </div>
             </div>
 
@@ -65,9 +65,9 @@
                 </div>
                 <div class="student-metric-data">
                     <small>Latest Diagnostic Report</small>
-                    <a href="<%= ResolveUrl("~/Student/InterviewFeedback.aspx") %>" style="color:var(--stu-teal); font-size:11px; font-weight:700; text-decoration:none;">
+                    <asp:HyperLink ID="lnkLatestReport" runat="server" NavigateUrl="~/Student/InterviewFeedback.aspx" style="color:var(--stu-teal); font-size:11px; font-weight:700; text-decoration:none;">
                         View Feedback Report &rarr;
-                    </a>
+                    </asp:HyperLink>
                 </div>
             </div>
         </div>
@@ -112,7 +112,7 @@
                     <span style="font-size:10.5px; color:#64748b;">
                         Duration: <strong>45 Mins</strong> &bull; 4 Stages
                     </span>
-                    <a href="<%= ResolveUrl("~/Student/LiveInterview.aspx?mode=technical") %>" class="stu-btn-primary" style="padding:6px 14px; font-size:10.5px; text-decoration:none;">
+                    <a href="<%= ResolveUrl("~/Student/LiveInterview.aspx?mode=technical&role=" + SelectedRoleEncoded) %>" class="stu-btn-primary" style="padding:6px 14px; font-size:10.5px; text-decoration:none;">
                         Launch Interview &rarr;
                     </a>
                 </div>
@@ -147,7 +147,7 @@
                     <span style="font-size:10.5px; color:#64748b;">
                         Duration: <strong>30 Mins</strong> &bull; 3 Stages
                     </span>
-                    <a href="<%= ResolveUrl("~/Student/LiveInterview.aspx?mode=behavioral") %>" class="stu-btn-primary" style="padding:6px 14px; font-size:10.5px; text-decoration:none;">
+                    <a href="<%= ResolveUrl("~/Student/LiveInterview.aspx?mode=behavioral&role=" + SelectedRoleEncoded) %>" class="stu-btn-primary" style="padding:6px 14px; font-size:10.5px; text-decoration:none;">
                         Launch Interview &rarr;
                     </a>
                 </div>
@@ -182,7 +182,7 @@
                     <span style="font-size:10.5px; color:#64748b;">
                         Duration: <strong>45 Mins</strong> &bull; 3 Stages
                     </span>
-                    <a href="<%= ResolveUrl("~/Student/LiveInterview.aspx?mode=systemdesign") %>" class="stu-btn-primary" style="padding:6px 14px; font-size:10.5px; text-decoration:none;">
+                    <a href="<%= ResolveUrl("~/Student/LiveInterview.aspx?mode=systemdesign&role=" + SelectedRoleEncoded) %>" class="stu-btn-primary" style="padding:6px 14px; font-size:10.5px; text-decoration:none;">
                         Launch Interview &rarr;
                     </a>
                 </div>
@@ -217,7 +217,7 @@
                     <span style="font-size:10.5px; color:#64748b;">
                         Duration: <strong>35 Mins</strong> &bull; 3 Stages
                     </span>
-                    <a href="<%= ResolveUrl("~/Student/LiveInterview.aspx?mode=business") %>" class="stu-btn-primary" style="padding:6px 14px; font-size:10.5px; text-decoration:none;">
+                    <a href="<%= ResolveUrl("~/Student/LiveInterview.aspx?mode=business&role=" + SelectedRoleEncoded) %>" class="stu-btn-primary" style="padding:6px 14px; font-size:10.5px; text-decoration:none;">
                         Launch Interview &rarr;
                     </a>
                 </div>
@@ -236,27 +236,20 @@
             </div>
 
             <div style="display:flex; flex-direction:column; gap:8px;">
-                <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:#f8fafc; border-radius:6px; font-size:11px;">
-                    <div>
-                        <strong>Technical Core Simulation #4</strong>
-                        <span style="color:#64748b; font-size:10px; margin-left:6px;">Yesterday at 4:30 PM &bull; 45 Mins</span>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <span style="color:#059669; font-weight:700;">Score: 84%</span>
-                        <a href="<%= ResolveUrl("~/Student/InterviewFeedback.aspx") %>" class="stu-btn-outline" style="padding:3px 8px; font-size:9.5px;">View Report</a>
-                    </div>
-                </div>
-
-                <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:#f8fafc; border-radius:6px; font-size:11px;">
-                    <div>
-                        <strong>Behavioral &amp; Fit Interview #2</strong>
-                        <span style="color:#64748b; font-size:10px; margin-left:6px;">3 days ago &bull; 30 Mins</span>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <span style="color:#059669; font-weight:700;">Score: 88%</span>
-                        <a href="<%= ResolveUrl("~/Student/InterviewFeedback.aspx") %>" class="stu-btn-outline" style="padding:3px 8px; font-size:9.5px;">View Report</a>
-                    </div>
-                </div>
+                <asp:Repeater ID="rptRecentSessions" runat="server">
+                    <ItemTemplate>
+                        <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:#f8fafc; border-radius:6px; font-size:11px;">
+                            <div>
+                                <strong><%# Eval("Title") %></strong>
+                                <span style="color:#64748b; font-size:10px; margin-left:6px;"><%# Eval("Meta") %></span>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <span style="color:#059669; font-weight:700;">Score: <%# Eval("Score") %>%</span>
+                                <a href='<%# Eval("ReportUrl") %>' class="stu-btn-outline" style="padding:3px 8px; font-size:9.5px;">View Report</a>
+                            </div>
+                        </div>
+                    </ItemTemplate>
+                </asp:Repeater>
             </div>
         </section>
 

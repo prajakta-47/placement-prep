@@ -43,6 +43,10 @@
                     <div><strong>Placement Cell:</strong> placement.cell@campus.edu</div>
                     <div><strong>Technical Support:</strong> portal-tech@campus.edu</div>
                     <div><strong>Lab Coordinator:</strong> Prof. R. Sharma (Ext 4012)</div>
+                    <div style="margin-top:8px;">
+                        <asp:Button ID="btnRunDiagnostics" runat="server" Text="Run System Diagnostics" CssClass="faculty-export" OnClick="btnRunDiagnostics_Click" />
+                    </div>
+                    <asp:Literal ID="litDiagnosticsResult" runat="server" />
                 </div>
             </section>
         </aside>
