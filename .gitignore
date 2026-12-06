@@ -47,7 +47,6 @@ PublishProfiles/
 .env.*
 !.env.example
 secrets.json
-secrets.config
 
 # OS-generated files
 .DS_Store
