@@ -1,6 +1,6 @@
 using System;
 using System.Web.UI;
-using PlacementPrep.Models;
+using PlacementPrep.Helpers;
 
 namespace PlacementPrep.Faculty
 {
@@ -10,7 +10,7 @@ namespace PlacementPrep.Faculty
         {
             if (!IsPostBack)
             {
-                rptSubjects.DataSource = FacultyDataStore.Subjects;
+                rptSubjects.DataSource = new CurriculumRepository().GetTracks();
                 rptSubjects.DataBind();
             }
         }

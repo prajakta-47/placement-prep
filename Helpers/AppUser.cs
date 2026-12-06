@@ -13,6 +13,8 @@ namespace PlacementPrep.Helpers
         public string AccountStatus { get; set; }
         public bool IsOnboardingCompleted { get; set; }
         public string ProfilePictureUrl { get; set; }
+        /// <summary>Hashed password; only populated when read from / written to the database.</summary>
+        public string PasswordHash { get; set; }
         public DateTime? LastActiveAt { get; set; }
         public DateTime CreatedAt { get; set; }
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using PlacementPrep.Data;
 
 namespace PlacementPrep.Helpers
 {
@@ -49,7 +50,25 @@ namespace PlacementPrep.Helpers
         static QuestionRepository()
         {
             SeedSampleQuestions();
+            LoadFromDatabaseOrSeed();
             RebuildIndexes();
+        }
+
+        /// <summary>Seeds the Questions table once, then loads the in-memory list from SQL Server.</summary>
+        private static void LoadFromDatabaseOrSeed()
+        {
+            if (!QuestionStore.Enabled) return;
+
+            try
+            {
+                var store = new QuestionStore();
+                store.SeedIfEmpty(_questions);
+                _questions = store.GetAll().OrderByDescending(q => q.QuestionId).ToList();
+            }
+            catch
+            {
+                // Database trouble: keep running on the in-memory sample data.
+            }
         }
 
         private static void RebuildIndexes()
@@ -208,18 +227,27 @@ namespace PlacementPrep.Helpers
 
             lock (SyncLock)
             {
-                _nextId++;
-                question.QuestionId = _nextId;
-                if (string.IsNullOrWhiteSpace(question.Code))
-                {
-                    var prefix = (question.Category ?? "GEN").Substring(0, Math.Min(3, (question.Category ?? "GEN").Length)).ToUpperInvariant();
-                    question.Code = string.Format(CultureInfo.InvariantCulture, "QB-{0}-{1:D4}", prefix, question.QuestionId);
-                }
                 question.CreatedAt = DateTime.UtcNow;
                 question.UpdatedAt = DateTime.UtcNow;
                 if (question.UsageCount == 0)
                 {
                     question.UsageCount = 1;
+                }
+
+                if (QuestionStore.Enabled)
+                {
+                    question.QuestionId = 0;
+                    new QuestionStore().AddWithCode(question);   // CREATE -> identity key + code
+                }
+                else
+                {
+                    _nextId++;
+                    question.QuestionId = _nextId;
+                    if (string.IsNullOrWhiteSpace(question.Code))
+                    {
+                        var prefix = (question.Category ?? "GEN").Substring(0, Math.Min(3, (question.Category ?? "GEN").Length)).ToUpperInvariant();
+                        question.Code = string.Format(CultureInfo.InvariantCulture, "QB-{0}-{1:D4}", prefix, question.QuestionId);
+                    }
                 }
                 _questions.Insert(0, question);
                 RebuildIndexes();
@@ -236,6 +264,21 @@ namespace PlacementPrep.Helpers
                 if (existing == null)
                 {
                     throw new InvalidOperationException("Question not found.");
+                }
+
+                if (QuestionStore.Enabled)
+                {
+                    var persisted = new QuestionItem
+                    {
+                        QuestionId = existing.QuestionId, Code = existing.Code, CreatedAt = existing.CreatedAt,
+                        UsageCount = existing.UsageCount,
+                        Category = question.Category, Topic = question.Topic, Difficulty = question.Difficulty,
+                        Prompt = question.Prompt, OptionA = question.OptionA, OptionB = question.OptionB,
+                        OptionC = question.OptionC, OptionD = question.OptionD, CorrectOption = question.CorrectOption,
+                        Explanation = question.Explanation, ValidationStatus = question.ValidationStatus,
+                        Marks = question.Marks, NegativeMarks = question.NegativeMarks
+                    };
+                    new QuestionStore().Update(persisted);            // UPDATE
                 }
 
                 existing.Category = question.Category;
@@ -263,6 +306,7 @@ namespace PlacementPrep.Helpers
                 var existing = _questions.FirstOrDefault(q => q.QuestionId == questionId);
                 if (existing != null)
                 {
+                    if (QuestionStore.Enabled) new QuestionStore().Delete(questionId);   // DELETE
                     _questions.Remove(existing);
                     RebuildIndexes();
                 }
@@ -280,6 +324,7 @@ namespace PlacementPrep.Helpers
                         ? "Review Needed"
                         : "Verified";
                     existing.UpdatedAt = DateTime.UtcNow;
+                    if (QuestionStore.Enabled) new QuestionStore().Update(existing);
                 }
             }
         }

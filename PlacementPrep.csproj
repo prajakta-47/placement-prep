@@ -148,6 +148,7 @@
     <Content Include="Faculty\Announcements.aspx" />
     <Content Include="Default.aspx" />
     <Content Include="Login.aspx" />
+    <Content Include="Register.aspx" />
     <Content Include="ForgotPassword.aspx" />
     <Content Include="Global.asax" />
     <Content Include="Resources\css\admin.css" />
@@ -183,6 +184,16 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Models\DbHelper.cs" />
+    <Compile Include="Data\IRepository.cs" />
+    <Compile Include="Data\EntityEvents.cs" />
+    <Compile Include="Data\SqlRepositoryBase.cs" />
+    <Compile Include="Data\DatabaseInitializer.cs" />
+    <Compile Include="Data\Stores.cs" />
+    <Compile Include="Helpers\UserAccount.cs" />
+    <Compile Include="Helpers\CurriculumItem.cs" />
+    <Compile Include="Helpers\CurriculumRepository.cs" />
+    <Compile Include="Helpers\AuthService.cs" />
+    <Compile Include="Helpers\AuditSubscriber.cs" />
     <Compile Include="Models\AIConfigModel.cs" />
     <Compile Include="Models\FacultyDataStore.cs" />
     <Compile Include="Admin.Master.cs">

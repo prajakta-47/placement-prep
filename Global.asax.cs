@@ -7,6 +7,8 @@ using System.Web.Routing;
 using System.Web.Security;
 using System.Web.SessionState;
 using System.Web.Http;
+using PlacementPrep.Data;
+using PlacementPrep.Helpers;
 
 namespace PlacementPrep
 {
@@ -17,7 +19,19 @@ namespace PlacementPrep
             // Code that runs on application startup
             AreaRegistration.RegisterAllAreas();
             GlobalConfiguration.Configure(WebApiConfig.Register);
-            RouteConfig.RegisterRoutes(RouteTable.Routes);            
+            RouteConfig.RegisterRoutes(RouteTable.Routes);
+
+            // Create the database/tables on first run, then subscribe the audit logger to repository + auth events.
+            DatabaseInitializer.EnsureInitialized();
+            AuditSubscriber.Attach();
+
+            // Touch the repositories once so their tables are seeded (first run) and loaded from SQL Server.
+            new UserRepository();
+            new CompanyRepository();
+            new QuestionRepository();
+            new PlacementDriveRepository();
+            new TestRepository();
+            new CurriculumRepository();
         }
 
         protected void Application_BeginRequest(object sender, EventArgs e)

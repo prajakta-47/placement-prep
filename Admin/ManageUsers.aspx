@@ -146,6 +146,7 @@
         <asp:DropDownList ID="ddlStatus" runat="server" CssClass="users-filter-select">
             <asp:ListItem Text="All Status" Value="All" />
             <asp:ListItem Text="Active" Value="Active" />
+            <asp:ListItem Text="Pending Approval" Value="Pending" />
             <asp:ListItem Text="Suspended" Value="Suspended" />
         </asp:DropDownList>
         <asp:DropDownList ID="ddlDepartment" runat="server" CssClass="users-filter-select" />
@@ -215,6 +216,12 @@
                             CausesValidation="false"
                             OnClientClick="return confirm('Generate a new temporary password for this user? The previous password will stop working.');">
                             Reset Password
+                        </asp:LinkButton>
+                        <asp:LinkButton ID="lnkDelete" runat="server" CssClass="table-link"
+                            CommandName="DeleteUser" CommandArgument='<%# Eval("UserId") %>'
+                            CausesValidation="false" ForeColor="#b91c1c"
+                            OnClientClick="return confirm('Permanently delete this user account? This cannot be undone.');">
+                            Delete
                         </asp:LinkButton>
                     </td>
                 </tr>
@@ -312,6 +319,7 @@
                         <label for="<%= ddlFormStatus.ClientID %>">Status</label>
                         <asp:DropDownList ID="ddlFormStatus" runat="server">
                             <asp:ListItem Text="Active" Value="Active" />
+                            <asp:ListItem Text="Pending Approval" Value="Pending" />
                             <asp:ListItem Text="Suspended" Value="Suspended" />
                         </asp:DropDownList>
                     </div>

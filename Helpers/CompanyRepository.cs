@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using PlacementPrep.Data;
 
 namespace PlacementPrep.Helpers
 {
@@ -30,6 +31,24 @@ namespace PlacementPrep.Helpers
         static CompanyRepository()
         {
             SeedSampleCompanies();
+            LoadFromDatabaseOrSeed();
+        }
+
+        /// <summary>Seeds the Companies table once, then loads the in-memory list from SQL Server.</summary>
+        private static void LoadFromDatabaseOrSeed()
+        {
+            if (!CompanyStore.Enabled) return;
+
+            try
+            {
+                var store = new CompanyStore();
+                store.SeedIfEmpty(_companies);
+                _companies = store.GetAll().ToList();
+            }
+            catch
+            {
+                // Database trouble: keep running on the in-memory sample data.
+            }
         }
 
         public CompanyKpiSummary GetKpiSummary()
@@ -163,9 +182,23 @@ namespace PlacementPrep.Helpers
                     return false;
                 }
 
-                item.CompanyId = ++_nextId;
+                item.CompanyName = item.CompanyName.Trim();
                 item.CreatedAt = DateTime.UtcNow;
                 item.UpdatedAt = DateTime.UtcNow;
+
+                if (CompanyStore.Enabled)
+                {
+                    item.CompanyId = 0;
+                    if (string.IsNullOrWhiteSpace(item.AvatarClass))
+                    {
+                        item.AvatarClass = PickAvatarClass(_companies.Count + 1);
+                    }
+                    new CompanyStore().Add(item);                     // CREATE -> identity key
+                }
+                else
+                {
+                    item.CompanyId = ++_nextId;
+                }
 
                 if (string.IsNullOrWhiteSpace(item.AvatarClass))
                 {
@@ -207,6 +240,15 @@ namespace PlacementPrep.Helpers
                     return false;
                 }
 
+                if (CompanyStore.Enabled)
+                {
+                    var persisted = CloneCompany(item);
+                    persisted.CompanyName = item.CompanyName.Trim();
+                    persisted.AvatarClass = existing.AvatarClass;
+                    persisted.CreatedAt = existing.CreatedAt;
+                    new CompanyStore().Update(persisted);             // UPDATE
+                }
+
                 existing.CompanyName = item.CompanyName.Trim();
                 existing.Industry = item.Industry;
                 existing.WebsiteUrl = item.WebsiteUrl;
@@ -239,6 +281,7 @@ namespace PlacementPrep.Helpers
                     return false;
                 }
 
+                if (CompanyStore.Enabled) new CompanyStore().Delete(companyId);   // DELETE
                 _companies.Remove(existing);
                 return true;
             }
@@ -261,6 +304,7 @@ namespace PlacementPrep.Helpers
                 }
 
                 existing.UpdatedAt = DateTime.UtcNow;
+                if (CompanyStore.Enabled) new CompanyStore().Update(existing);
                 return true;
             }
         }

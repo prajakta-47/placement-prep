@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using PlacementPrep.Data;
 
 namespace PlacementPrep.Helpers
 {
@@ -360,6 +361,60 @@ namespace PlacementPrep.Helpers
                     }
                 };
 
+                LoadFromDatabaseOrSeed();
+                RebuildIndexes();
+            }
+        }
+
+        /// <summary>
+        /// Persistence hook: when SQL Server is available the table is seeded once from the sample data
+        /// and the in-memory list (used for fast search/KPIs) is loaded from the database.
+        /// </summary>
+        private static void LoadFromDatabaseOrSeed()
+        {
+            if (!UserStore.Enabled) return;
+
+            try
+            {
+                var store = new UserStore();
+                if (store.Count() == 0)
+                {
+                    foreach (var u in _sampleUsers)
+                    {
+                        u.PasswordHash = PasswordHelper.HashPassword(DemoPasswordFor(u.Email) ?? PasswordHelper.DefaultTempPassword);
+                    }
+                    store.SeedIfEmpty(_sampleUsers);
+                }
+
+                _sampleUsers = store.GetAll()
+                    .OrderByDescending(u => u.CreatedAt)
+                    .ThenByDescending(u => u.UserId)
+                    .ToList();
+            }
+            catch
+            {
+                // Database trouble: keep running on the in-memory sample data.
+            }
+        }
+
+        private static string DemoPasswordFor(string email)
+        {
+            if (string.Equals(email, AuthHelper.AdminEmail, StringComparison.OrdinalIgnoreCase)) return AuthHelper.AdminPassword;
+            if (string.Equals(email, AuthHelper.FacultyEmail, StringComparison.OrdinalIgnoreCase)) return AuthHelper.FacultyPassword;
+            if (string.Equals(email, AuthHelper.StudentEmail, StringComparison.OrdinalIgnoreCase)) return AuthHelper.StudentPassword;
+            return null;
+        }
+
+        /// <summary>Re-reads users from SQL Server (e.g. after a self-registration) and rebuilds the indexes.</summary>
+        public void ReloadFromDatabase()
+        {
+            if (!UserStore.Enabled) return;
+            lock (SyncLock)
+            {
+                _sampleUsers = new UserStore().GetAll()
+                    .OrderByDescending(u => u.CreatedAt)
+                    .ThenByDescending(u => u.UserId)
+                    .ToList();
                 RebuildIndexes();
             }
         }
@@ -519,6 +574,21 @@ namespace PlacementPrep.Helpers
                     CreatedAt = DateTime.UtcNow
                 };
 
+                if (UserStore.Enabled)
+                {
+                    var store = new UserStore();
+                    created.UserId = 0;
+                    created.PasswordHash = passwordHash;
+                    store.Add(created);                               // CREATE (INSERT) -> new identity key
+                    nextId = created.UserId;
+                    if (string.IsNullOrWhiteSpace(user.EnrollmentId))
+                    {
+                        created.EnrollmentId = "UID-" + nextId.ToString("D5");
+                        store.Update(created);
+                    }
+                    created.PasswordHash = null;
+                }
+
                 _sampleUsers.Insert(0, created);
                 RebuildIndexes();
                 return nextId;
@@ -537,12 +607,25 @@ namespace PlacementPrep.Helpers
                     throw new InvalidOperationException("User not found.");
                 }
 
-                existing.FullName = user.FullName.Trim();
-                existing.Email = user.Email.Trim();
-                existing.EnrollmentId = string.IsNullOrWhiteSpace(user.EnrollmentId) ? null : user.EnrollmentId.Trim();
-                existing.UserRole = user.UserRole;
-                existing.Department = string.IsNullOrWhiteSpace(user.Department) ? null : user.Department.Trim();
-                existing.AccountStatus = string.IsNullOrWhiteSpace(user.AccountStatus) ? "Active" : user.AccountStatus.Trim();
+                var candidate = CloneUser(existing);
+                candidate.FullName = user.FullName.Trim();
+                candidate.Email = user.Email.Trim();
+                candidate.EnrollmentId = string.IsNullOrWhiteSpace(user.EnrollmentId) ? null : user.EnrollmentId.Trim();
+                candidate.UserRole = user.UserRole;
+                candidate.Department = string.IsNullOrWhiteSpace(user.Department) ? null : user.Department.Trim();
+                candidate.AccountStatus = string.IsNullOrWhiteSpace(user.AccountStatus) ? "Active" : user.AccountStatus.Trim();
+
+                if (UserStore.Enabled)
+                {
+                    new UserStore().Update(candidate);                // UPDATE persisted before memory changes
+                }
+
+                existing.FullName = candidate.FullName;
+                existing.Email = candidate.Email;
+                existing.EnrollmentId = candidate.EnrollmentId;
+                existing.UserRole = candidate.UserRole;
+                existing.Department = candidate.Department;
+                existing.AccountStatus = candidate.AccountStatus;
                 RebuildIndexes();
             }
         }
@@ -554,8 +637,25 @@ namespace PlacementPrep.Helpers
                 var existing = _sampleUsers.FirstOrDefault(u => u.UserId == userId);
                 if (existing != null)
                 {
+                    if (UserStore.Enabled) new UserStore().SetStatus(userId, status);
                     existing.AccountStatus = status;
                 }
+            }
+        }
+
+        /// <summary>DELETE: removes the account from the database and the in-memory list.</summary>
+        public bool DeleteUser(int userId)
+        {
+            lock (SyncLock)
+            {
+                var existing = _sampleUsers.FirstOrDefault(u => u.UserId == userId);
+                if (existing == null) return false;
+
+                if (UserStore.Enabled) new UserStore().Delete(userId);
+
+                _sampleUsers.Remove(existing);
+                RebuildIndexes();
+                return true;
             }
         }
 
@@ -567,6 +667,7 @@ namespace PlacementPrep.Helpers
                 var existing = _sampleUsers.FirstOrDefault(u => u.UserId == userId);
                 if (existing != null)
                 {
+                    if (UserStore.Enabled) new UserStore().SetPasswordHash(userId, passwordHash);
                     existing.LastActiveAt = DateTime.UtcNow;
                 }
             }
@@ -681,9 +782,9 @@ namespace PlacementPrep.Helpers
             user.UserRole = role;
 
             var status = string.IsNullOrWhiteSpace(user.AccountStatus) ? "Active" : user.AccountStatus.Trim();
-            if (status != "Active" && status != "Suspended")
+            if (status != "Active" && status != "Suspended" && status != "Pending")
             {
-                errorMessage = "Status must be Active or Suspended.";
+                errorMessage = "Status must be Active, Suspended or Pending.";
                 return false;
             }
 

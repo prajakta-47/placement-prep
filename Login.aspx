@@ -5,6 +5,27 @@
     {
         if (!IsPostBack)
         {
+            if (string.Equals(Request.QueryString["registered"], "1", StringComparison.OrdinalIgnoreCase))
+            {
+                pnlAlert.Visible = true;
+                pnlAlert.CssClass = "alert-banner alert-success";
+                litAlert.Text = "&#10003; Account created. Please sign in with your new credentials.";
+            }
+
+            if (string.Equals(Request.QueryString["registered"], "pending", StringComparison.OrdinalIgnoreCase))
+            {
+                pnlAlert.Visible = true;
+                pnlAlert.CssClass = "alert-banner alert-success";
+                litAlert.Text = "&#10003; Request submitted. An administrator must approve your Faculty account before you can sign in.";
+            }
+
+            var existingRole = Session["UserRole"] as string;
+            if (!string.IsNullOrEmpty(existingRole)
+                && !string.Equals(Request.QueryString["logout"], "true", StringComparison.OrdinalIgnoreCase))
+            {
+                Response.Redirect(AuthHelper.GetDashboardUrl(existingRole), true);   // already signed in
+            }
+
             if (string.Equals(Request.QueryString["logout"], "true", StringComparison.OrdinalIgnoreCase))
             {
                 AuthHelper.SignOut(Session);
@@ -28,20 +49,21 @@
             return;
         }
 
-        string role;
-        string displayName;
-        if (AuthHelper.ValidateCredentials(email, pass, out role, out displayName))
+        UserAccount account;
+        string error;
+        if (AuthService.TryLogin(email, pass, out account, out error))
         {
-            AuthHelper.SetAuthSession(Session, email, role, displayName);
+            Session.Clear();                       // fresh session data for the new identity
+            AuthHelper.SetAuthSession(Session, account.User.Email, account.Role, account.DisplayName, account.User.UserId);
 
-            string targetUrl = AuthHelper.GetDashboardUrl(role);
-            Response.Redirect(targetUrl, true);
+            // Polymorphism: each account subclass knows its own dashboard.
+            Response.Redirect(account.DashboardUrl, true);
         }
         else
         {
             pnlAlert.Visible = true;
             pnlAlert.CssClass = "alert-banner alert-error";
-            litAlert.Text = "Invalid email address or password. Please verify your demo credentials.";
+            litAlert.Text = Server.HtmlEncode(error);
         }
     }
 </script>
@@ -723,7 +745,7 @@
 
                 <!-- Footer Link -->
                 <div class="register-text">
-                    Don't have an account? <a href="javascript:void(0);" onclick="alert('Student and Faculty account creation is managed by the University Placement Cell.');" class="register-link">Create an account</a>
+                    Don't have an account? <a href="<%= ResolveUrl("~/Register.aspx") %>" class="register-link">Create an account</a>
                 </div>
             </div>
 

@@ -166,9 +166,12 @@ namespace PlacementPrep.Helpers
         /// <summary>
         /// Populates active session state upon successful authentication.
         /// </summary>
-        public static void SetAuthSession(HttpSessionState session, string email, string role, string displayName = null)
+        public static void SetAuthSession(HttpSessionState session, string email, string role, string displayName = null, int userId = 0)
         {
             if (session == null) return;
+
+            session["UserId"] = userId;
+            session["LoginTime"] = DateTime.UtcNow;
 
             session["UserEmail"] = email;
             session["UserRole"] = role;
