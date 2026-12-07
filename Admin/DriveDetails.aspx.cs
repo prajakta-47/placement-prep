@@ -10,9 +10,9 @@ namespace PlacementPrep
 {
     public partial class DriveDetails : Page
     {
-        private readonly PlacementDriveRepository _driveRepo = new PlacementDriveRepository();
-        private readonly CompanyRepository _companyRepo = new CompanyRepository();
-        private readonly StudentRepository _studentRepo = new StudentRepository();
+        private readonly PlacementDriveRepositoryDb _driveRepo = new PlacementDriveRepositoryDb();
+        private readonly CompanyRepositoryDb _companyRepo = new CompanyRepositoryDb();
+        private readonly StudentRepositoryDb _studentRepo = new StudentRepositoryDb();
 
         private int CurrentDriveId
         {

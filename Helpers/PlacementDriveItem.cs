@@ -26,6 +26,9 @@ namespace PlacementPrep.Helpers
         public int CompanyId { get; set; }
         public string CompanyName { get; set; }
         public string JobRole { get; set; }
+        public string JobTitle => JobRole;
+        public DateTime EventDate => DriveDate;
+        public int RegisteredStudents => ApplicantCount;
         public string JobDescription { get; set; }
         public DateTime DriveDate { get; set; }
         public DateTime ApplicationDeadline { get; set; }
@@ -42,8 +45,11 @@ namespace PlacementPrep.Helpers
         public int OfferedCount { get; set; }
         public string WorkLocation { get; set; }
         public string BondDetails { get; set; }
+        public string TimeWindow { get; set; }
+        public string Location => WorkLocation; // Alias for WorkLocation for UI binding
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
+        public bool IsApplied { get; set; } // For student view - indicates if student has applied
 
         public string PackageDisplay
         {

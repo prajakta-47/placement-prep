@@ -11,7 +11,7 @@ namespace PlacementPrep
 {
     public partial class QuestionBank : Page
     {
-        private readonly QuestionRepository _repo = new QuestionRepository();
+        private readonly QuestionRepositoryDb _repo = new QuestionRepositoryDb();
         private int _totalPages = 1;
 
         private int CurrentPageIndex

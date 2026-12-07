@@ -284,12 +284,25 @@ namespace PlacementPrep.Helpers
             }
         }
 
+        public StudentItem GetByRollNo(string rollNo)
+        {
+            lock (SyncLock)
+            {
+                return _students.FirstOrDefault(s => string.Equals(s.EnrollmentId, rollNo, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
         public List<StudentItem> GetAllStudents()
         {
             lock (SyncLock)
             {
                 return _students.ToList();
             }
+        }
+
+        public List<StudentItem> GetAll()
+        {
+            return GetAllStudents();
         }
 
         public void CreateStudent(StudentItem student)

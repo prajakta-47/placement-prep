@@ -4563,4 +4563,293 @@
     color: var(--stu-teal);
 }
 
+/* ==========================================================================
+   Student Dashboard - Dynamic Data Styles
+   ========================================================================== */
+
+.student-profile-summary {
+    background: #fff;
+    border: 1px solid #eeedf5;
+    border-radius: 10px;
+    padding: 16px 18px;
+}
+
+.student-profile-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 16px;
+}
+
+.profile-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.profile-field label {
+    font-size: 8.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #7a8684;
+}
+
+.profile-field span {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--stu-text);
+}
+
+.student-skills-section {
+    background: #fff;
+    border: 1px solid #eeedf5;
+    border-radius: 10px;
+    padding: 16px 18px;
+}
+
+.student-skills-section h2 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.student-skills-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.student-skill-chip {
+    padding: 4px 9px;
+    border-radius: 5px;
+    background: #edf8f5;
+    border: 1px solid #d0efe7;
+    color: #065f46;
+    font-size: 9.5px;
+    font-weight: 700;
+}
+
+.student-applications-section {
+    background: #fff;
+    border: 1px solid #eeedf5;
+    border-radius: 10px;
+    padding: 16px 18px;
+}
+
+.student-applications-section h2 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.student-application-card {
+    padding: 12px 14px;
+    border: 1px solid #f1f0f8;
+    border-radius: 8px;
+    background: #fdfdfd;
+    margin-bottom: 8px;
+}
+
+.student-application-card:last-child {
+    margin-bottom: 0;
+}
+
+.app-company {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--stu-text);
+    margin-bottom: 2px;
+}
+
+.app-role {
+    font-size: 10px;
+    color: #556260;
+    margin-bottom: 4px;
+}
+
+.app-stage {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 9.5px;
+}
+
+.app-badge {
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-size: 8.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.app-badge.Offered { background: #ecfdf5; color: #059669; }
+.app-badge.Shortlisted { background: #fef3c7; color: #b45309; }
+.app-badge.In Process { background: #e0f2fe; color: #0369a1; }
+.app-badge.Applied { background: #f1f0f8; color: #4b5569; }
+.app-badge.Rejected { background: #fee2e2; color: #b91c1c; }
+
+.app-date {
+    font-size: 8.5px;
+    color: #94a3b8;
+    margin-top: 4px;
+}
+
+.no-data {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 10px;
+    padding: 20px;
+    margin: 0;
+}
+
+.student-drives-card {
+    background: #fff;
+    border: 1px solid #eeedf5;
+    border-radius: 10px;
+    padding: 16px 18px;
+}
+
+.student-drives-card h2 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.student-drive-item {
+    display: block;
+    padding: 12px 14px;
+    border: 1px solid #f1f0f8;
+    border-radius: 8px;
+    background: #fdfdfd;
+    margin-bottom: 8px;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.student-drive-item:hover {
+    border-color: #8fe3d2;
+    background: #f0fdf9;
+    transform: translateX(2px);
+}
+
+.drive-company {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--stu-text);
+    margin-bottom: 2px;
+}
+
+.drive-role {
+    font-size: 10px;
+    color: #556260;
+    margin-bottom: 4px;
+}
+
+.drive-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 9px;
+    margin-bottom: 4px;
+}
+
+.drive-status {
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-size: 8.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.drive-status.open { background: #ecfdf5; color: #059669; }
+.drive-status.upcoming { background: #fef3c7; color: #b45309; }
+.drive-status.scheduled { background: #e0f2fe; color: #0369a1; }
+.drive-status.completed { background: #f1f0f8; color: #4b5569; }
+.drive-status.closed { background: #fee2e2; color: #b91c1c; }
+
+.drive-eligibility {
+    font-size: 8.5px;
+    color: #94a3b8;
+}
+
+.drive-view-all {
+    margin-top: 12px;
+    text-align: center;
+}
+
+.drive-view-all a {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--stu-teal);
+}
+
+.drive-view-all a:hover {
+    text-decoration: underline;
+}
+
+.student-quick-actions {
+    background: #fff;
+    border: 1px solid #eeedf5;
+    border-radius: 10px;
+    padding: 16px 18px;
+}
+
+.student-quick-actions h2 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.quick-action-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.quick-action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 10px;
+    border: 1px solid #eeedf5;
+    border-radius: 8px;
+    background: #fdfdfd;
+    text-decoration: none;
+    color: var(--stu-text);
+    transition: all 0.15s ease;
+}
+
+.quick-action-btn:hover {
+    border-color: #8fe3d2;
+    background: #f0fdf9;
+    color: var(--stu-teal);
+    transform: translateY(-1px);
+}
+
+.qa-icon {
+    font-size: 20px;
+}
+
+.quick-action-btn span {
+    font-size: 10px;
+    font-weight: 600;
+}
+
+/* Responsive adjustments for new dashboard elements */
+@media (max-width: 1150px) {
+    .student-profile-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    .student-profile-grid {
+        grid-template-columns: 1fr;
+    }
+    .quick-action-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 

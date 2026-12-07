@@ -7,7 +7,7 @@ namespace PlacementPrep.Admin
 {
     public partial class CodingProblemEditor : Page
     {
-        private readonly CodingProblemRepository _repo = new CodingProblemRepository();
+        private readonly CodingProblemRepositoryDb _repo = new CodingProblemRepositoryDb();
 
         protected void Page_Load(object sender, EventArgs e)
         {

@@ -7,6 +7,10 @@ namespace PlacementPrep
 {
     public partial class StudentDashboard : System.Web.UI.Page
     {
+        private readonly StudentRepositoryDb _studentRepo = new StudentRepositoryDb();
+        private readonly PlacementDriveRepositoryDb _driveRepo = new PlacementDriveRepositoryDb();
+        private readonly ApplicationRepositoryDb _applicationRepo = new ApplicationRepositoryDb();
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!IsPostBack)

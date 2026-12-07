@@ -7,7 +7,7 @@ namespace PlacementPrep
 {
     public partial class Settings : Page
     {
-        private readonly SettingsRepository _settingsRepo = new SettingsRepository();
+        private readonly SettingsRepositoryDb _settingsRepo = new SettingsRepositoryDb();
 
         protected void Page_Load(object sender, EventArgs e)
         {

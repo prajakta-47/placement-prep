@@ -10,7 +10,7 @@ namespace PlacementPrep
 {
     public partial class ManageStudents : Page
     {
-        private readonly StudentRepository _repo = new StudentRepository();
+        private readonly StudentRepositoryDb _repo = new StudentRepositoryDb();
         private int _totalPages = 1;
 
         private int CurrentPageIndex
@@ -115,13 +115,13 @@ namespace PlacementPrep
                         break;
                     case "ToggleEligibility":
                         _repo.ToggleEligibility(studentId);
-                        ShowMessage("Placement eligibility status updated for student (In-Memory Sample Store).", false);
+                        ShowMessage("Placement eligibility status updated for student.", false);
                         BindKpis();
                         BindPage();
                         break;
                     case "DeleteStudent":
                         _repo.DeleteStudent(studentId);
-                        ShowMessage("Student record removed from repository (In-Memory Sample Store).", false);
+                        ShowMessage("Student record removed successfully.", false);
                         BindKpis();
                         BindPage();
                         break;
@@ -252,7 +252,7 @@ namespace PlacementPrep
                 if (isNew)
                 {
                     _repo.CreateStudent(student);
-                    ShowMessage("Student <strong>" + Server.HtmlEncode(student.FullName) + "</strong> added successfully (In-Memory Sample Store).", false);
+                    ShowMessage("Student <strong>" + Server.HtmlEncode(student.FullName) + "</strong> added successfully.", false);
                 }
                 else
                 {
@@ -264,7 +264,7 @@ namespace PlacementPrep
                     student.InterviewCount = existing != null ? existing.InterviewCount : 2;
                     student.ActiveApplications = existing != null ? existing.ActiveApplications : student.ActiveApplications;
                     _repo.UpdateStudent(student);
-                    ShowMessage("Student <strong>" + Server.HtmlEncode(student.FullName) + "</strong> updated successfully (In-Memory Sample Store).", false);
+                    ShowMessage("Student <strong>" + Server.HtmlEncode(student.FullName) + "</strong> updated successfully.", false);
                 }
 
                 pnlStudentModal.Visible = false;

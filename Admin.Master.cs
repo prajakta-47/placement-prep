@@ -79,6 +79,14 @@ namespace PlacementPrep
                     new[] { "systemlogs.aspx" }
                 },
                 {
+                    "applications",
+                    new[] { "manageapplications.aspx", "applicationdetails.aspx" }
+                },
+                {
+                    "notifications",
+                    new[] { "notifications.aspx" }
+                },
+                {
                     "help",
                     new[] { "help.aspx", "helpcenter.aspx" }
                 },

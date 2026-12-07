@@ -10,8 +10,8 @@ namespace PlacementPrep
 {
     public partial class ManageDrives : Page
     {
-        private readonly PlacementDriveRepository _driveRepo = new PlacementDriveRepository();
-        private readonly CompanyRepository _companyRepo = new CompanyRepository();
+        private readonly PlacementDriveRepositoryDb _driveRepo = new PlacementDriveRepositoryDb();
+        private readonly CompanyRepositoryDb _companyRepo = new CompanyRepositoryDb();
         private int _totalPages = 1;
 
         private int CurrentPageIndex
@@ -115,7 +115,7 @@ namespace PlacementPrep
                         break;
                     case "ToggleStatus":
                         _driveRepo.ToggleStatus(driveId);
-                        ShowMessage("Drive status toggled successfully (In-Memory Sample Store).", false);
+                        ShowMessage("Drive status toggled successfully.", false);
                         BindKpis();
                         BindPage();
                         break;
@@ -123,7 +123,7 @@ namespace PlacementPrep
                         string err;
                         if (_driveRepo.Delete(driveId, out err))
                         {
-                            ShowMessage("Placement drive removed from schedule (In-Memory Sample Store).", false);
+                            ShowMessage("Placement drive removed from schedule.", false);
                             BindKpis();
                             BindPage();
                         }
@@ -282,7 +282,7 @@ namespace PlacementPrep
 
                 if (_driveRepo.Add(newDrive, out err))
                 {
-                    ShowMessage("Placement drive for <strong>" + Server.HtmlEncode(companyName) + "</strong> scheduled successfully (In-Memory Sample Store).", false);
+                    ShowMessage("Placement drive for <strong>" + Server.HtmlEncode(companyName) + "</strong> scheduled successfully.", false);
                     pnlDriveModal.Visible = false;
                     BindKpis();
                     BindPage();
@@ -321,7 +321,7 @@ namespace PlacementPrep
 
                 if (_driveRepo.Update(existing, out err))
                 {
-                    ShowMessage("Placement drive <strong>" + Server.HtmlEncode(existing.DriveCode) + "</strong> updated successfully (In-Memory Sample Store).", false);
+                    ShowMessage("Placement drive <strong>" + Server.HtmlEncode(existing.DriveCode) + "</strong> updated successfully.", false);
                     pnlDriveModal.Visible = false;
                     BindKpis();
                     BindPage();

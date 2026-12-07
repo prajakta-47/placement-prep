@@ -10,7 +10,7 @@ namespace PlacementPrep
 {
     public partial class ManageTests : Page
     {
-        private readonly TestRepository _repo = new TestRepository();
+        private readonly TestRepositoryDb _repo = new TestRepositoryDb();
         private int _totalPages = 1;
 
         private int CurrentPageIndex

@@ -12,7 +12,7 @@ namespace PlacementPrep
 {
     public partial class ManageUsers : Page
     {
-        private readonly UserRepository _users = new UserRepository();
+        private readonly UserRepositoryDb _users = new UserRepositoryDb();
         private int _totalPages = 1;
 
         private int CurrentPageIndex
@@ -147,6 +147,7 @@ namespace PlacementPrep
 
         protected void btnSaveUser_Click(object sender, EventArgs e)
         {
+            Page.Validate("UserForm");
             if (!Page.IsValid)
             {
                 pnlUserModal.Visible = true;
@@ -204,14 +205,20 @@ namespace PlacementPrep
                         return;
                     }
 
+                    // Newly created accounts remain unavailable until the recipient verifies their address.
+                    user.AccountStatus = "Suspended";
                     var hash = PasswordHelper.HashPassword(txtPassword.Text);
                     _users.CreateUser(user, hash);
-                    ShowMessage("User <strong>" + Server.HtmlEncode(user.FullName) + "</strong> created successfully (In-Memory Sample Store).", false);
+                    var created = _users.GetByEmailForSecurity(user.Email);
+                    bool mailed = false;
+                    try { mailed = PasswordResetService.IssueEmailVerification(created.UserId, created.Email, Request.Url.GetLeftPart(UriPartial.Authority) + ResolveUrl("~/")); }
+                    catch (Exception mailError) { System.Diagnostics.Trace.TraceError("Verification email delivery failed: {0}", mailError.Message); }
+                    ShowMessage("User <strong>" + Server.HtmlEncode(user.FullName) + "</strong> created; account is pending email verification." + (mailed ? " Verification email sent." : " SMTP is unavailable; verification email was not delivered."), !mailed);
                 }
                 else
                 {
                     _users.UpdateUser(user);
-                    ShowMessage("User <strong>" + Server.HtmlEncode(user.FullName) + "</strong> updated successfully (In-Memory Sample Store).", false);
+                    ShowMessage("User <strong>" + Server.HtmlEncode(user.FullName) + "</strong> updated successfully.", false);
                 }
 
                 pnlUserModal.Visible = false;
@@ -419,10 +426,12 @@ namespace PlacementPrep
             litStudentCount.Text = kpi.EnrolledStudents.ToString("N0", CultureInfo.InvariantCulture);
             litAdminCount.Text = kpi.Administrators.ToString("N0", CultureInfo.InvariantCulture);
 
-            litTotalMeta.Text = "<strong class=\"users-kpi-good\">+3.8%</strong> - capacity verified";
-            litFacultyMeta.Text = "<strong>" + kpi.FacultyDepartments + " Depts</strong> - evaluators - 42 online";
-            litStudentMeta.Text = "<strong class=\"users-kpi-good\">+12.1%</strong> - Placement Batch '25 - 97.8% verified";
-            studentBar.Style["width"] = "97.8%";
+            litTotalMeta.Text = "<strong class=\"users-kpi-good\">Database</strong> current account count";
+            litFacultyMeta.Text = "<strong>" + kpi.FacultyDepartments + " Departments</strong> represented";
+            litStudentMeta.Text = "<strong class=\"users-kpi-good\">Database</strong> student account count";
+            studentBar.Style["width"] = kpi.TotalAccounts == 0
+                ? "0%"
+                : Math.Min(100, Math.Round(kpi.EnrolledStudents * 100.0 / kpi.TotalAccounts)).ToString(CultureInfo.InvariantCulture) + "%";
         }
 
         private void BindDepartments()

@@ -8,7 +8,7 @@ namespace PlacementPrep
 {
     public partial class Reports : Page
     {
-        private readonly AnalyticsRepository _analyticsRepo = new AnalyticsRepository();
+        private readonly AnalyticsRepositoryDb _analyticsRepo = new AnalyticsRepositoryDb();
 
         protected void Page_Load(object sender, EventArgs e)
         {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Text;
 using System.Web.UI;
@@ -8,6 +8,13 @@ namespace PlacementPrep
 {
     public partial class AdminDashboard : Page
     {
+        private readonly UserRepositoryDb _userRepo = new UserRepositoryDb();
+        private readonly StudentRepositoryDb _studentRepo = new StudentRepositoryDb();
+        private readonly PlacementDriveRepositoryDb _driveRepo = new PlacementDriveRepositoryDb();
+        private readonly CompanyRepositoryDb _companyRepo = new CompanyRepositoryDb();
+        private readonly ApplicationRepositoryDb _applicationRepo = new ApplicationRepositoryDb();
+        private readonly AuditLogRepositoryDb _auditRepo = new AuditLogRepositoryDb();
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!IsPostBack)

@@ -1,6 +1,8 @@
 <%@ Page Language="C#" AutoEventWireup="true" %>
 <%@ Import Namespace="PlacementPrep.Helpers" %>
 <script runat="server">
+    private static readonly UserRepositoryDb _userRepo = new UserRepositoryDb();
+
     protected void Page_Load(object sender, EventArgs e)
     {
         if (!IsPostBack)
@@ -574,6 +576,57 @@
             margin-top: 20px;
         }
 
+        /* SSO COMING SOON MODAL */
+        .sso-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.2s ease;
+        }
+        .sso-modal {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            text-align: center;
+            animation: slideUp 0.3s ease;
+        }
+        .sso-modal h3 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 12px;
+        }
+        .sso-modal p {
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+        .sso-note {
+            font-size: 13px !important;
+            color: #0d766e !important;
+            font-weight: 600;
+        }
+        .sso-modal .btn-login {
+            margin-top: 20px;
+            width: 100%;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
         /* RESPONSIVENESS */
         @media (max-width: 960px) {
             .hero-column {
@@ -726,7 +779,7 @@
 
                 <!-- Social Buttons -->
                 <div class="social-grid">
-                    <button type="button" class="social-btn" onclick="alert('Google SSO authentication integration');">
+                    <button type="button" class="social-btn" onclick="showSsoComingSoon('Google')">
                         <svg viewBox="0 0 24 24">
                             <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.65v3h3.86c2.26-2.09 3.685-5.17 3.685-9.09z" />
                             <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.37 24 12 24z" />
@@ -735,7 +788,7 @@
                         </svg>
                         <span>Google</span>
                     </button>
-                    <button type="button" class="social-btn" onclick="alert('LinkedIn SSO authentication integration');">
+                    <button type="button" class="social-btn" onclick="showSsoComingSoon('LinkedIn')">
                         <svg viewBox="0 0 24 24" fill="#0A66C2">
                             <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
                         </svg>

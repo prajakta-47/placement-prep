@@ -18,6 +18,12 @@ namespace PlacementPrep.Models
         /// </summary>
         public static string GetConnectionString()
         {
+            var environmentConnectionString = Environment.GetEnvironmentVariable("PLACEMENTPREP_DB_CONNECTION_STRING");
+            if (!string.IsNullOrWhiteSpace(environmentConnectionString))
+            {
+                return environmentConnectionString.Trim();
+            }
+
             var connStr = ConfigurationManager.ConnectionStrings[ConnectionStringName];
             if (connStr == null || string.IsNullOrWhiteSpace(connStr.ConnectionString))
             {

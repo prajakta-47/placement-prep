@@ -338,7 +338,7 @@
                 <asp:LinkButton ID="btnCancelModal" runat="server" CssClass="action-button"
                     OnClick="btnCloseModal_Click" CausesValidation="false">Cancel</asp:LinkButton>
                 <asp:LinkButton ID="btnSaveUser" runat="server" CssClass="action-button primary"
-                    OnClick="btnSaveUser_Click" ValidationGroup="UserForm">Save User</asp:LinkButton>
+                    OnClick="btnSaveUser_Click" CausesValidation="false">Save User</asp:LinkButton>
             </div>
         </div>
     </asp:Panel>

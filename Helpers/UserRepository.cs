@@ -6,11 +6,7 @@ using PlacementPrep.Data;
 
 namespace PlacementPrep.Helpers
 {
-    /// <summary>
-    /// In-memory repository provider for User Management sample data.
-    /// Thread-safe in-memory store decoupled from SQL Server for UI development.
-    /// Preserves existing method contracts for future ADO.NET database migration.
-    /// </summary>
+    /// <summary>Shared validation for database-backed user operations.</summary>
     public class UserRepository
     {
         private static readonly object SyncLock = new object();
@@ -789,10 +785,29 @@ namespace PlacementPrep.Helpers
             }
 
             user.AccountStatus = status;
+
+            // Validate password for new users (plaintext password passed in PasswordHash field temporarily)
+            if (isNew)
+            {
+                if (string.IsNullOrWhiteSpace(user.PasswordHash))
+                {
+                    errorMessage = "Password is required for new users.";
+                    return false;
+                }
+
+                // Check if it's a plaintext password (not yet hashed) - validate complexity
+                if (!user.PasswordHash.StartsWith("v1$", StringComparison.Ordinal))
+                {
+                    if (!PasswordHelper.MeetsComplexity(user.PasswordHash, out errorMessage))
+                    {
+                        return false;
+                    }
+                }
+            }
+
             return true;
         }
-
-        private static bool IsValidEmail(string email)
+private static bool IsValidEmail(string email)
         {
             try
             {
@@ -803,24 +818,6 @@ namespace PlacementPrep.Helpers
             {
                 return false;
             }
-        }
-
-        private static AppUser CloneUser(AppUser source)
-        {
-            return new AppUser
-            {
-                UserId = source.UserId,
-                FullName = source.FullName,
-                Email = source.Email,
-                EnrollmentId = source.EnrollmentId,
-                UserRole = source.UserRole,
-                Department = source.Department,
-                AccountStatus = source.AccountStatus,
-                IsOnboardingCompleted = source.IsOnboardingCompleted,
-                ProfilePictureUrl = source.ProfilePictureUrl,
-                LastActiveAt = source.LastActiveAt,
-                CreatedAt = source.CreatedAt
-            };
         }
     }
 }

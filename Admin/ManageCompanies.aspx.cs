@@ -11,8 +11,8 @@ namespace PlacementPrep
 {
     public partial class ManageCompanies : Page
     {
-        private readonly CompanyRepository _companyRepo = new CompanyRepository();
-        private readonly PlacementDriveRepository _driveRepo = new PlacementDriveRepository();
+        private readonly CompanyRepositoryDb _companyRepo = new CompanyRepositoryDb();
+        private readonly PlacementDriveRepositoryDb _driveRepo = new PlacementDriveRepositoryDb();
         private int _totalPages = 1;
 
         private int CurrentPageIndex
@@ -115,7 +115,7 @@ namespace PlacementPrep
                         break;
                     case "ToggleStatus":
                         _companyRepo.ToggleHiringStatus(companyId);
-                        ShowMessage("Hiring status updated for company (In-Memory Sample Store).", false);
+                        ShowMessage("Hiring status updated for company.", false);
                         BindKpis();
                         BindPage();
                         break;
@@ -123,7 +123,7 @@ namespace PlacementPrep
                         string err;
                         if (_companyRepo.Delete(companyId, out err))
                         {
-                            ShowMessage("Company partner removed from directory (In-Memory Sample Store).", false);
+                            ShowMessage("Company partner removed from directory.", false);
                             BindKpis();
                             BindPage();
                         }
@@ -240,7 +240,7 @@ namespace PlacementPrep
 
                 if (_companyRepo.Add(newCompany, out err))
                 {
-                    ShowMessage("Corporate partner <strong>" + Server.HtmlEncode(companyName) + "</strong> added successfully (In-Memory Sample Store).", false);
+                    ShowMessage("Corporate partner <strong>" + Server.HtmlEncode(companyName) + "</strong> added successfully.", false);
                     pnlCompanyModal.Visible = false;
                     BindKpis();
                     BindFilters();
@@ -276,7 +276,7 @@ namespace PlacementPrep
 
                 if (_companyRepo.Update(existing, out err))
                 {
-                    ShowMessage("Corporate partner <strong>" + Server.HtmlEncode(companyName) + "</strong> updated successfully (In-Memory Sample Store).", false);
+                    ShowMessage("Corporate partner <strong>" + Server.HtmlEncode(companyName) + "</strong> updated successfully.", false);
                     pnlCompanyModal.Visible = false;
                     BindKpis();
                     BindFilters();
