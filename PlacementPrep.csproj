@@ -45,6 +45,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Web.DynamicData" />
     <Reference Include="System.Web.Entity" />
@@ -158,8 +160,8 @@
     <Content Include="Faculty\ApplicationDetails.aspx" />
     <Content Include="Default.aspx" />
     <Content Include="Login.aspx" />
+    <Content Include="Register.aspx" />
     <Content Include="ForgotPassword.aspx" />
-    <Content Include="VerifyEmail.aspx" />
     <Content Include="Global.asax" />
     <Content Include="Resources\css\admin.css" />
     <Content Include="Resources\css\common.css" />
@@ -171,10 +173,12 @@
     <Content Include="Student\MyApplications.aspx" />
     <Content Include="Student\ApplicationDetails.aspx" />
     <Content Include="Student\ResumeAnalyzer.aspx" />
+    <Content Include="Student\ResumeBuilder.aspx" />
     <Content Include="Student\ResumeViewer.aspx" />
     <Content Include="Student\AIResumeAnalysis.aspx" />
     <Content Include="Student\SkillGapAnalysis.aspx" />
     <Content Include="Student\Quantitative.aspx" />
+    <Content Include="Student\TestRunner.aspx" />
     <Content Include="Student\TestResults.aspx" />
     <Content Include="Student\TestReview.aspx" />
     <Content Include="Student\CodingProblems.aspx" />
@@ -199,6 +203,16 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Models\DbHelper.cs" />
+    <Compile Include="Data\IRepository.cs" />
+    <Compile Include="Data\EntityEvents.cs" />
+    <Compile Include="Data\SqlRepositoryBase.cs" />
+    <Compile Include="Data\DatabaseInitializer.cs" />
+    <Compile Include="Data\Stores.cs" />
+    <Compile Include="Helpers\UserAccount.cs" />
+    <Compile Include="Helpers\CurriculumItem.cs" />
+    <Compile Include="Helpers\CurriculumRepository.cs" />
+    <Compile Include="Helpers\AuthService.cs" />
+    <Compile Include="Helpers\AuditSubscriber.cs" />
     <Compile Include="Models\AIConfigModel.cs" />
     <Compile Include="Models\FacultyDataStore.cs" />
     <Compile Include="Admin.Master.cs">
@@ -390,12 +404,10 @@
     <Compile Include="ForgotPassword.aspx.designer.cs">
       <DependentUpon>ForgotPassword.aspx</DependentUpon>
     </Compile>
-    <Compile Include="VerifyEmail.aspx.cs"><DependentUpon>VerifyEmail.aspx</DependentUpon><SubType>ASPXCodeBehind</SubType></Compile>
-    <Compile Include="VerifyEmail.aspx.designer.cs"><DependentUpon>VerifyEmail.aspx</DependentUpon></Compile>
     <Compile Include="Helpers\PasswordResetService.cs" />
+    <Compile Include="Helpers\PlacementCollectionEngine.cs" />
     <Compile Include="Helpers\AuthHelper.cs" />
-    <!-- Consolidated into Models\DbHelper.cs - removed duplicate Helpers\DbHelper.cs -->
-    <!-- <Compile Include="Helpers\DbHelper.cs" /> -->
+    <Compile Include="Helpers\DbHelper.cs" />
     <Compile Include="Helpers\PasswordHelper.cs" />
     <Compile Include="Helpers\UserRepository.cs" />
     <Compile Include="Helpers\UserRepositoryDb.cs" />
@@ -424,48 +436,11 @@
     <Compile Include="Helpers\SettingsItem.cs" />
     <Compile Include="Helpers\SettingsRepository.cs" />
     <Compile Include="Helpers\AnalyticsRepository.cs" />
-    <Compile Include="Helpers\AnalyticsRepositoryDb.cs" />
-    <Compile Include="Helpers\AuditLogRepositoryDb.cs" />
-    <Compile Include="Helpers\AIPromptManager.cs" />
-    <Compile Include="Helpers\AIServiceClient.cs" />
-    <Compile Include="Helpers\AuthorizeAttribute.cs" />
-    <Compile Include="Helpers\CodingProblemItem.cs" />
-    <Compile Include="Helpers\CodingProblemRepository.cs" />
-    <Compile Include="Helpers\CodingProblemRepositoryDb.cs" />
-    <Compile Include="Helpers\CompanyItem.cs" />
-    <Compile Include="Helpers\CompanyRepository.cs" />
-    <Compile Include="Helpers\CompanyRepositoryDb.cs" />
-    <Compile Include="Helpers\FileUploadHelper.cs" />
-    <Compile Include="Helpers\LearningRecommender.cs" />
-    <Compile Include="Helpers\MockInterviewEngine.cs" />
-    <Compile Include="Helpers\PasswordHelper.cs" />
-    <Compile Include="Helpers\PasswordResetService.cs" />
-    <Compile Include="Helpers\PlacementDriveItem.cs" />
-    <Compile Include="Helpers\PlacementDriveRepository.cs" />
-    <Compile Include="Helpers\PlacementDriveRepositoryDb.cs" />
-    <Compile Include="Helpers\QuestionGenerator.cs" />
-    <Compile Include="Helpers\QuestionItem.cs" />
-    <Compile Include="Helpers\QuestionRepository.cs" />
-    <Compile Include="Helpers\QuestionRepositoryDb.cs" />
-    <Compile Include="Helpers\RateLimiter.cs" />
-    <Compile Include="Helpers\ResumeImprover.cs" />
-    <Compile Include="Helpers\ResumeTextExtractor.cs" />
-    <Compile Include="Helpers\SettingsItem.cs" />
-    <Compile Include="Helpers\SettingsRepository.cs" />
-    <Compile Include="Helpers\SettingsRepositoryDb.cs" />
-    <Compile Include="Helpers\SkillGapAnalyzer.cs" />
-    <Compile Include="Helpers\StudentItem.cs" />
-    <Compile Include="Helpers\StudentRepository.cs" />
-    <Compile Include="Helpers\StudentRepositoryDb.cs" />
-    <Compile Include="Helpers\TestItem.cs" />
-    <Compile Include="Helpers\TestRepository.cs" />
-    <Compile Include="Helpers\TestRepositoryDb.cs" />
-    <Compile Include="Controllers\AI\LearningRecommenderController.cs" />
-    <Compile Include="Controllers\AI\MockInterviewController.cs" />
-    <Compile Include="Controllers\AI\QuestionGeneratorController.cs" />
-    <Compile Include="Controllers\AI\ResumeAnalysisController.cs" />
-    <Compile Include="Controllers\AI\ResumeImproverController.cs" />
-    <Compile Include="Controllers\AI\SkillGapController.cs" />
+    <Compile Include="Helpers\GeminiService.cs" />
+    <Compile Include="Helpers\Judge0Service.cs" />
+    <Compile Include="Helpers\ResumeAnalysisService.cs" />
+    <Compile Include="Helpers\ResumeParserHelper.cs" />
+    <Compile Include="Helpers\StudentProgressStore.cs" />
     <Compile Include="App_Start\RouteConfig.cs" />
     <Compile Include="App_Start\WebApiConfig.cs" />
     <Compile Include="Faculty.Master.cs">
@@ -623,6 +598,13 @@
     <Compile Include="Student\ResumeAnalyzer.aspx.designer.cs">
       <DependentUpon>ResumeAnalyzer.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Student\ResumeBuilder.aspx.cs">
+      <DependentUpon>ResumeBuilder.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Student\ResumeBuilder.aspx.designer.cs">
+      <DependentUpon>ResumeBuilder.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Student\ResumeViewer.aspx.cs">
       <DependentUpon>ResumeViewer.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -650,6 +632,13 @@
     </Compile>
     <Compile Include="Student\Quantitative.aspx.designer.cs">
       <DependentUpon>Quantitative.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Student\TestRunner.aspx.cs">
+      <DependentUpon>TestRunner.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Student\TestRunner.aspx.designer.cs">
+      <DependentUpon>TestRunner.aspx</DependentUpon>
     </Compile>
     <Compile Include="Student\TestResults.aspx.cs">
       <DependentUpon>TestResults.aspx</DependentUpon>

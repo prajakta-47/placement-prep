@@ -113,9 +113,79 @@ namespace PlacementPrep.Models
         private static CoordinatorSettingsModel _settings;
         private static readonly object _lock = new object();
 
+        // C# Collections Implementation:
+        // 1. Dictionary<string, PlacementDriveModel> for O(1) primary key lookup by DriveId.
+        private static readonly Dictionary<string, PlacementDriveModel> _driveIndex =
+            new Dictionary<string, PlacementDriveModel>(StringComparer.OrdinalIgnoreCase);
+
+        // 2. Dictionary<string, StudentModel> for O(1) lookup by student Roll Number.
+        private static readonly Dictionary<string, StudentModel> _studentByRollNo =
+            new Dictionary<string, StudentModel>(StringComparer.OrdinalIgnoreCase);
+
+        // 3. Dictionary<string, SubjectModel> for O(1) lookup by Subject Code.
+        private static readonly Dictionary<string, SubjectModel> _subjectByCode =
+            new Dictionary<string, SubjectModel>(StringComparer.OrdinalIgnoreCase);
+
+        // 4. Queue<SystemLogModel> for FIFO buffer of recent real-time proctor and platform events (max 50).
+        private static readonly Queue<SystemLogModel> _recentLogQueue = new Queue<SystemLogModel>();
+        private const int MaxRecentLogs = 50;
+
         static FacultyDataStore()
         {
             SeedData();
+            RebuildIndexes();
+        }
+
+        private static void RebuildIndexes()
+        {
+            lock (_lock)
+            {
+                _driveIndex.Clear();
+                _studentByRollNo.Clear();
+                _subjectByCode.Clear();
+                _recentLogQueue.Clear();
+
+                if (_drives != null)
+                {
+                    foreach (var d in _drives)
+                    {
+                        if (!string.IsNullOrWhiteSpace(d.DriveId))
+                        {
+                            _driveIndex[d.DriveId.Trim()] = d;
+                        }
+                    }
+                }
+
+                if (_students != null)
+                {
+                    foreach (var s in _students)
+                    {
+                        if (!string.IsNullOrWhiteSpace(s.RollNo))
+                        {
+                            _studentByRollNo[s.RollNo.Trim()] = s;
+                        }
+                    }
+                }
+
+                if (_subjects != null)
+                {
+                    foreach (var sub in _subjects)
+                    {
+                        if (!string.IsNullOrWhiteSpace(sub.SubjectCode))
+                        {
+                            _subjectByCode[sub.SubjectCode.Trim()] = sub;
+                        }
+                    }
+                }
+
+                if (_logs != null)
+                {
+                    foreach (var log in _logs.Take(MaxRecentLogs))
+                    {
+                        _recentLogQueue.Enqueue(log);
+                    }
+                }
+            }
         }
 
         public static List<StudentModel> Students => _students;
@@ -171,15 +241,19 @@ namespace PlacementPrep.Models
                     drive.DriveId = "DRV-2026-" + (_drives.Count + 1).ToString("D2");
                 }
                 _drives.Insert(0, drive);
+                _driveIndex[drive.DriveId.Trim()] = drive;
             }
         }
 
+        /// <summary>
+        /// O(1) drive update using Dictionary<string, PlacementDriveModel>.
+        /// </summary>
         public static bool UpdateDrive(PlacementDriveModel drive)
         {
             lock (_lock)
             {
-                var existing = _drives.FirstOrDefault(d => d.DriveId.Equals(drive.DriveId, StringComparison.OrdinalIgnoreCase));
-                if (existing != null)
+                if (drive != null && !string.IsNullOrWhiteSpace(drive.DriveId) &&
+                    _driveIndex.TryGetValue(drive.DriveId.Trim(), out var existing))
                 {
                     existing.CompanyName = drive.CompanyName;
                     existing.JobTitle = drive.JobTitle;
@@ -197,25 +271,93 @@ namespace PlacementPrep.Models
             }
         }
 
+        /// <summary>
+        /// O(1) drive deletion using Dictionary<string, PlacementDriveModel>.
+        /// </summary>
         public static bool DeleteDrive(string driveId)
         {
             lock (_lock)
             {
-                var item = _drives.FirstOrDefault(d => d.DriveId.Equals(driveId, StringComparison.OrdinalIgnoreCase));
-                if (item != null)
+                if (!string.IsNullOrWhiteSpace(driveId) &&
+                    _driveIndex.TryGetValue(driveId.Trim(), out var item))
                 {
                     _drives.Remove(item);
+                    _driveIndex.Remove(driveId.Trim());
                     return true;
                 }
                 return false;
             }
         }
 
+        /// <summary>
+        /// O(1) primary key drive lookup using Dictionary<string, PlacementDriveModel>.
+        /// </summary>
         public static PlacementDriveModel GetDrive(string driveId)
         {
             lock (_lock)
             {
-                return _drives.FirstOrDefault(d => d.DriveId.Equals(driveId, StringComparison.OrdinalIgnoreCase));
+                if (string.IsNullOrWhiteSpace(driveId)) return null;
+                return _driveIndex.TryGetValue(driveId.Trim(), out var d) ? d : null;
+            }
+        }
+
+        /// <summary>
+        /// O(1) student lookup by roll number using Dictionary<string, StudentModel>.
+        /// </summary>
+        public static StudentModel GetStudentByRollNo(string rollNo)
+        {
+            lock (_lock)
+            {
+                if (string.IsNullOrWhiteSpace(rollNo)) return null;
+                return _studentByRollNo.TryGetValue(rollNo.Trim(), out var s) ? s : null;
+            }
+        }
+
+        /// <summary>
+        /// O(1) subject lookup by course code using Dictionary<string, SubjectModel>.
+        /// </summary>
+        public static SubjectModel GetSubjectByCode(string code)
+        {
+            lock (_lock)
+            {
+                if (string.IsNullOrWhiteSpace(code)) return null;
+                return _subjectByCode.TryGetValue(code.Trim(), out var sub) ? sub : null;
+            }
+        }
+
+        /// <summary>
+        /// Enqueues a system event into both the log history and the FIFO recent event queue.
+        /// </summary>
+        public static void EnqueueLog(SystemLogModel log)
+        {
+            if (log == null) return;
+
+            lock (_lock)
+            {
+                _logs.Insert(0, log);
+                _recentLogQueue.Enqueue(log);
+                while (_recentLogQueue.Count > MaxRecentLogs)
+                {
+                    _recentLogQueue.Dequeue();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Uses HashSet<string> set operations to identify students whose skills meet the required competencies.
+        /// </summary>
+        public static List<StudentModel> GetEligibleStudentsBySkills(IEnumerable<string> requiredSkills)
+        {
+            var reqSet = new HashSet<string>(requiredSkills ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            if (reqSet.Count == 0) return _students.ToList();
+
+            lock (_lock)
+            {
+                return _students.Where(s =>
+                {
+                    var studentSkillSet = new HashSet<string>(s.Skills ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+                    return reqSet.IsSubsetOf(studentSkillSet);
+                }).ToList();
             }
         }
 
@@ -237,6 +379,10 @@ namespace PlacementPrep.Models
             lock (_lock)
             {
                 _students.Insert(0, s);
+                if (!string.IsNullOrWhiteSpace(s.RollNo))
+                {
+                    _studentByRollNo[s.RollNo.Trim()] = s;
+                }
             }
         }
 
@@ -524,6 +670,8 @@ namespace PlacementPrep.Models
                     Author = "Placement Cell"
                 }
             };
+
+            RebuildIndexes();
         }
     }
 }

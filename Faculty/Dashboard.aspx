@@ -477,7 +477,38 @@
         <!-- LEFT COLUMN -->
         <div class="faculty-left-column" style="display: flex; flex-direction: column; gap: 20px; min-width: 0;">
 
-            <!-- Department Performance Chart -->
+                <article class="faculty-metric-card">
+                    <div class="faculty-metric-top">
+                        <span class="faculty-metric-icon">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="12" cy="12" r="8"/>
+                                <path d="m8.5 12 2.5 2.5 5-5"/>
+                            </svg>
+                        </span>
+                        <span class="faculty-tag">APTITUDE</span>
+                    </div>
+                    <div class="faculty-metric-value"><asp:Label ID="lblAptitudeAvg" runat="server" Text="78%" /></div>
+                    <div class="faculty-metric-caption">Average Clear Rate</div>
+                    <div class="faculty-metric-change">↗ Live cohort average</div>
+                </article>
+
+                <article class="faculty-metric-card">
+                    <div class="faculty-metric-top">
+                        <span class="faculty-metric-icon">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-10-2 12"/>
+                            </svg>
+                        </span>
+                        <span class="faculty-tag">TECHNICAL</span>
+                    </div>
+                    <div class="faculty-metric-value"><asp:Label ID="lblReadinessAvg" runat="server" Text="62%" /></div>
+                    <div class="faculty-metric-caption">DSA Proficiency Level</div>
+                    <div class="faculty-metric-change neutral">→ Stable performance</div>
+                </article>
+
+            </section>
+
+            <!-- Department performance chart -->
             <section class="faculty-panel">
                 <div class="faculty-panel-heading">
                     <div>
@@ -499,16 +530,16 @@
                 </div>
 
                 <div class="faculty-timeline">
-                    <asp:Repeater ID="rptRecentActivity" runat="server">
+                    <asp:Repeater ID="rptRecentLogs" runat="server">
                         <ItemTemplate>
                             <article class="faculty-timeline-item">
-                                <span class='faculty-timeline-marker <%# Eval("MarkerClass") %>'><%# Eval("Marker") %></span>
+                                <span class="faculty-timeline-marker">&#10003;</span>
                                 <div class="faculty-activity-content">
                                     <div class="faculty-activity-title">
-                                        <strong><%# Eval("Title") %></strong>
-                                        <small><%# Eval("TimeAgo") %></small>
+                                        <strong><%# HttpUtility.HtmlEncode((string)Eval("EventName")) %></strong>
+                                        <small><%# Eval("Timestamp", "{0:MMM dd, HH:mm}") %></small>
                                     </div>
-                                    <p><%# Eval("Description") %></p>
+                                    <p><%# HttpUtility.HtmlEncode((string)Eval("ActionSynopsis")) %></p>
                                 </div>
                             </article>
                         </ItemTemplate>
@@ -524,10 +555,10 @@
             <!-- Placement Readiness -->
             <section class="faculty-readiness-card">
                 <div class="faculty-readiness-label">READY FOR PLACEMENT</div>
-                <div class="faculty-readiness-number"><asp:Label ID="lblReadinessEligibleStudents" runat="server" Text="0" /><span> / <asp:Label ID="lblReadinessTotalStudents" runat="server" Text="0" /></span></div>
+                <div class="faculty-readiness-number"><asp:Label ID="lblReadyCount" runat="server" Text="142" /><span> / <asp:Label ID="lblTotalCohort" runat="server" Text="200" /></span></div>
                 <div class="faculty-readiness-caption">Students crossing minimum threshold</div>
                 <div class="faculty-readiness-track">
-                    <div class="faculty-readiness-fill" id="readinessFill" runat="server" style="width:0%"></div>
+                    <div id="barReadyFill" runat="server" class="faculty-readiness-fill"></div>
                 </div>
             </section>
 
@@ -594,21 +625,16 @@
                         <ItemTemplate>
                             <article class="faculty-schedule-item">
                                 <div class="faculty-date-box">
-                                    <small><%# Convert.ToDateTime(Eval("DriveDate")).ToString("MMM") %></small>
-                                    <strong><%# Convert.ToDateTime(Eval("DriveDate")).ToString("dd") %></strong>
+                                    <small>DRIVE</small>
+                                    <strong><%# Eval("DriveId") %></strong>
                                 </div>
                                 <div class="faculty-schedule-details">
-                                    <strong><%# Eval("CompanyName") %> - <%# Eval("JobTitle") %></strong>
-                                    <small>◷ <%# Eval("TimeWindow") %> | Min CGPA: <%# Eval("MinCgpa", "{0:F2}") %></small>
+                                    <strong><%# HttpUtility.HtmlEncode((string)Eval("CompanyName")) %> - <%# HttpUtility.HtmlEncode((string)Eval("JobTitle")) %></strong>
+                                    <small>&#9719; <%# HttpUtility.HtmlEncode((string)Eval("EventDate")) %> &bull; <%# HttpUtility.HtmlEncode((string)Eval("TimeWindow")) %></small>
                                 </div>
                             </article>
                         </ItemTemplate>
                     </asp:Repeater>
-                    <asp:Panel ID="pnlNoUpcomingDrives" runat="server" Visible="false" CssClass="faculty-empty">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-                        <h3>No upcoming drives</h3>
-                        <p>No placement drives scheduled at this time.</p>
-                    </asp:Panel>
                 </div>
             </section>
 

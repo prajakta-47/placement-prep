@@ -1478,6 +1478,13 @@
     color: #c62828;
 }
 
+.status-pending {
+    padding: 3px 8px;
+    border-radius: 99px;
+    background: #fff4dc;
+    color: #a86400;
+}
+
 .users-actions {
     white-space: nowrap;
 }

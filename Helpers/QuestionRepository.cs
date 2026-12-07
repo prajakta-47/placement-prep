@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using PlacementPrep.Data;
 
 namespace PlacementPrep.Helpers
 {
@@ -29,9 +30,80 @@ namespace PlacementPrep.Helpers
         private static List<QuestionItem> _questions;
         private static int _nextId = 100;
 
+        // C# Collections Implementation:
+        // 1. Dictionary<int, QuestionItem> for O(1) primary key lookup by QuestionId.
+        private static readonly Dictionary<int, QuestionItem> _questionById =
+            new Dictionary<int, QuestionItem>();
+
+        // 2. Dictionary<string, QuestionItem> for O(1) lookup by unique question code (e.g., "QB-APT-0001").
+        private static readonly Dictionary<string, QuestionItem> _questionByCode =
+            new Dictionary<string, QuestionItem>(StringComparer.OrdinalIgnoreCase);
+
+        // 3. HashSet<string> for maintaining unique topic taxonomy with O(1) set membership.
+        private static readonly HashSet<string> _topicSet =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // 4. Dictionary<string, List<QuestionItem>> for fast category filtering.
+        private static readonly Dictionary<string, List<QuestionItem>> _questionsByCategory =
+            new Dictionary<string, List<QuestionItem>>(StringComparer.OrdinalIgnoreCase);
+
         static QuestionRepository()
         {
             SeedSampleQuestions();
+            LoadFromDatabaseOrSeed();
+            RebuildIndexes();
+        }
+
+        /// <summary>Seeds the Questions table once, then loads the in-memory list from SQL Server.</summary>
+        private static void LoadFromDatabaseOrSeed()
+        {
+            if (!QuestionStore.Enabled) return;
+
+            try
+            {
+                var store = new QuestionStore();
+                store.SeedIfEmpty(_questions);
+                _questions = store.GetAll().OrderByDescending(q => q.QuestionId).ToList();
+            }
+            catch
+            {
+                // Database trouble: keep running on the in-memory sample data.
+            }
+        }
+
+        private static void RebuildIndexes()
+        {
+            _questionById.Clear();
+            _questionByCode.Clear();
+            _topicSet.Clear();
+            _questionsByCategory.Clear();
+
+            if (_questions == null) return;
+
+            foreach (var q in _questions)
+            {
+                _questionById[q.QuestionId] = q;
+
+                if (!string.IsNullOrWhiteSpace(q.Code))
+                {
+                    _questionByCode[q.Code.Trim()] = q;
+                }
+
+                if (!string.IsNullOrWhiteSpace(q.Topic))
+                {
+                    _topicSet.Add(q.Topic.Trim());
+                }
+
+                if (!string.IsNullOrWhiteSpace(q.Category))
+                {
+                    var cat = q.Category.Trim();
+                    if (!_questionsByCategory.ContainsKey(cat))
+                    {
+                        _questionsByCategory[cat] = new List<QuestionItem>();
+                    }
+                    _questionsByCategory[cat].Add(q);
+                }
+            }
         }
 
         public QuestionKpiSummary GetKpiSummary()
@@ -55,17 +127,21 @@ namespace PlacementPrep.Helpers
         {
             lock (SyncLock)
             {
-                var query = _questions.AsEnumerable();
                 if (!string.IsNullOrEmpty(category) && !string.Equals(category, "All", StringComparison.OrdinalIgnoreCase))
                 {
-                    query = query.Where(q => string.Equals(q.Category, category, StringComparison.OrdinalIgnoreCase));
+                    if (_questionsByCategory.TryGetValue(category.Trim(), out var catQuestions))
+                    {
+                        return catQuestions
+                            .Select(q => q.Topic)
+                            .Where(t => !string.IsNullOrEmpty(t))
+                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .OrderBy(t => t)
+                            .ToList();
+                    }
+                    return new List<string>();
                 }
 
-                return query.Select(q => q.Topic)
-                    .Where(t => !string.IsNullOrEmpty(t))
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .OrderBy(t => t)
-                    .ToList();
+                return _topicSet.OrderBy(t => t).ToList();
             }
         }
 
@@ -121,11 +197,27 @@ namespace PlacementPrep.Helpers
             }
         }
 
+        /// <summary>
+        /// O(1) primary key lookup using Dictionary<int, QuestionItem>.
+        /// </summary>
         public QuestionItem GetById(int questionId)
         {
             lock (SyncLock)
             {
-                return _questions.FirstOrDefault(q => q.QuestionId == questionId);
+                return _questionById.TryGetValue(questionId, out var q) ? q : null;
+            }
+        }
+
+        /// <summary>
+        /// O(1) question code lookup using Dictionary<string, QuestionItem>.
+        /// </summary>
+        public QuestionItem GetByCode(string code)
+        {
+            if (string.IsNullOrWhiteSpace(code)) return null;
+
+            lock (SyncLock)
+            {
+                return _questionByCode.TryGetValue(code.Trim(), out var q) ? q : null;
             }
         }
 
@@ -135,20 +227,30 @@ namespace PlacementPrep.Helpers
 
             lock (SyncLock)
             {
-                _nextId++;
-                question.QuestionId = _nextId;
-                if (string.IsNullOrWhiteSpace(question.Code))
-                {
-                    var prefix = (question.Category ?? "GEN").Substring(0, Math.Min(3, (question.Category ?? "GEN").Length)).ToUpperInvariant();
-                    question.Code = string.Format(CultureInfo.InvariantCulture, "QB-{0}-{1:D4}", prefix, question.QuestionId);
-                }
                 question.CreatedAt = DateTime.UtcNow;
                 question.UpdatedAt = DateTime.UtcNow;
                 if (question.UsageCount == 0)
                 {
                     question.UsageCount = 1;
                 }
+
+                if (QuestionStore.Enabled)
+                {
+                    question.QuestionId = 0;
+                    new QuestionStore().AddWithCode(question);   // CREATE -> identity key + code
+                }
+                else
+                {
+                    _nextId++;
+                    question.QuestionId = _nextId;
+                    if (string.IsNullOrWhiteSpace(question.Code))
+                    {
+                        var prefix = (question.Category ?? "GEN").Substring(0, Math.Min(3, (question.Category ?? "GEN").Length)).ToUpperInvariant();
+                        question.Code = string.Format(CultureInfo.InvariantCulture, "QB-{0}-{1:D4}", prefix, question.QuestionId);
+                    }
+                }
                 _questions.Insert(0, question);
+                RebuildIndexes();
             }
         }
 
@@ -162,6 +264,21 @@ namespace PlacementPrep.Helpers
                 if (existing == null)
                 {
                     throw new InvalidOperationException("Question not found.");
+                }
+
+                if (QuestionStore.Enabled)
+                {
+                    var persisted = new QuestionItem
+                    {
+                        QuestionId = existing.QuestionId, Code = existing.Code, CreatedAt = existing.CreatedAt,
+                        UsageCount = existing.UsageCount,
+                        Category = question.Category, Topic = question.Topic, Difficulty = question.Difficulty,
+                        Prompt = question.Prompt, OptionA = question.OptionA, OptionB = question.OptionB,
+                        OptionC = question.OptionC, OptionD = question.OptionD, CorrectOption = question.CorrectOption,
+                        Explanation = question.Explanation, ValidationStatus = question.ValidationStatus,
+                        Marks = question.Marks, NegativeMarks = question.NegativeMarks
+                    };
+                    new QuestionStore().Update(persisted);            // UPDATE
                 }
 
                 existing.Category = question.Category;
@@ -178,6 +295,7 @@ namespace PlacementPrep.Helpers
                 existing.Marks = question.Marks;
                 existing.NegativeMarks = question.NegativeMarks;
                 existing.UpdatedAt = DateTime.UtcNow;
+                RebuildIndexes();
             }
         }
 
@@ -188,7 +306,9 @@ namespace PlacementPrep.Helpers
                 var existing = _questions.FirstOrDefault(q => q.QuestionId == questionId);
                 if (existing != null)
                 {
+                    if (QuestionStore.Enabled) new QuestionStore().Delete(questionId);   // DELETE
                     _questions.Remove(existing);
+                    RebuildIndexes();
                 }
             }
         }
@@ -204,6 +324,7 @@ namespace PlacementPrep.Helpers
                         ? "Review Needed"
                         : "Verified";
                     existing.UpdatedAt = DateTime.UtcNow;
+                    if (QuestionStore.Enabled) new QuestionStore().Update(existing);
                 }
             }
         }

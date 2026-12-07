@@ -21,32 +21,74 @@ namespace PlacementPrep.Helpers
         private static List<AuditLogItem> _logs;
         private static int _nextId = 1000;
 
+        // C# Collections Implementation:
+        // 1. Queue<AuditLogItem> representing an asynchronous FIFO log ingestion pipeline buffer.
+        private static readonly Queue<AuditLogItem> _logPipelineQueue = new Queue<AuditLogItem>();
+        private const int MaxPipelineCapacity = 100;
+
+        // 2. Dictionary<int, AuditLogItem> for O(1) primary key lookup by EventId.
+        private static readonly Dictionary<int, AuditLogItem> _logById =
+            new Dictionary<int, AuditLogItem>();
+
+        // 3. HashSet<string> for maintaining unique system module names with O(1) containment check.
+        private static readonly HashSet<string> _modulesSet =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // 4. HashSet<string> for maintaining unique event severity categories.
+        private static readonly HashSet<string> _severitiesSet =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         static AuditLogRepository()
         {
             SeedSampleLogs();
+            RebuildIndexes();
+        }
+
+        private static void RebuildIndexes()
+        {
+            _logPipelineQueue.Clear();
+            _logById.Clear();
+            _modulesSet.Clear();
+            _severitiesSet.Clear();
+
+            if (_logs == null) return;
+
+            foreach (var log in _logs)
+            {
+                _logById[log.EventId] = log;
+
+                if (!string.IsNullOrWhiteSpace(log.Module))
+                {
+                    _modulesSet.Add(log.Module.Trim());
+                }
+
+                if (!string.IsNullOrWhiteSpace(log.Severity))
+                {
+                    _severitiesSet.Add(log.Severity.Trim());
+                }
+            }
+
+            // Populate recent logs in FIFO pipeline
+            foreach (var log in _logs.Take(MaxPipelineCapacity))
+            {
+                _logPipelineQueue.Enqueue(log);
+            }
         }
 
         public List<string> GetModules()
         {
-            return new List<string>
+            lock (SyncLock)
             {
-                "User Management",
-                "Test Engine",
-                "Proctoring",
-                "Company Management",
-                "Student Operations"
-            };
+                return _modulesSet.OrderBy(m => m).ToList();
+            }
         }
 
         public List<string> GetSeverities()
         {
-            return new List<string>
+            lock (SyncLock)
             {
-                "Info",
-                "Warning",
-                "Security Alert",
-                "Error"
-            };
+                return _severitiesSet.OrderBy(s => s).ToList();
+            }
         }
 
         public AuditLogSearchResult Search(string query, string module, string severity, DateTime? startDate, DateTime? endDate, int pageIndex, int pageSize)
@@ -108,15 +150,20 @@ namespace PlacementPrep.Helpers
             }
         }
 
+        /// <summary>
+        /// O(1) primary key log lookup using Dictionary<int, AuditLogItem>.
+        /// </summary>
         public AuditLogItem GetById(int eventId)
         {
             lock (SyncLock)
             {
-                var log = _logs.FirstOrDefault(l => l.EventId == eventId);
-                return log == null ? null : CloneLog(log);
+                return _logById.TryGetValue(eventId, out var log) ? CloneLog(log) : null;
             }
         }
 
+        /// <summary>
+        /// Enqueues a new audit event into both the log history and the FIFO processing pipeline.
+        /// </summary>
         public void AddLog(string actorName, string actorRole, string module, string action, string target, string severity, string ip, string message, string detailsJson = null)
         {
             lock (SyncLock)
@@ -137,6 +184,27 @@ namespace PlacementPrep.Helpers
                 };
 
                 _logs.Insert(0, item);
+                _logById[item.EventId] = item;
+                if (!string.IsNullOrWhiteSpace(item.Module)) _modulesSet.Add(item.Module.Trim());
+                if (!string.IsNullOrWhiteSpace(item.Severity)) _severitiesSet.Add(item.Severity.Trim());
+
+                // Enqueue into FIFO pipeline
+                _logPipelineQueue.Enqueue(item);
+                while (_logPipelineQueue.Count > MaxPipelineCapacity)
+                {
+                    _logPipelineQueue.Dequeue();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Retrieves items currently in the FIFO audit pipeline.
+        /// </summary>
+        public List<AuditLogItem> GetRecentPipelineLogs(int count = 20)
+        {
+            lock (SyncLock)
+            {
+                return _logPipelineQueue.Take(count).Select(CloneLog).ToList();
             }
         }
 
@@ -145,6 +213,8 @@ namespace PlacementPrep.Helpers
             lock (SyncLock)
             {
                 _logs.Clear();
+                _logById.Clear();
+                _logPipelineQueue.Clear();
                 // Retain one system reboot notice
                 AddLog("System Supervisor", "Root Admin", "System Operations", "LOGS_CLEARED", "AuditRepository", "Info", "127.0.0.1", "Audit trail logs cleared by administrator (In-Memory Demo Store).");
             }
@@ -347,6 +417,8 @@ namespace PlacementPrep.Helpers
                     DetailsJson = "{\"companyId\": 2, \"tier\": \"Tier 1 (Dream)\", \"renewalYears\": 2}"
                 }
             };
+
+            RebuildIndexes();
         }
     }
 }

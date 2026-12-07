@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using PlacementPrep.Helpers;
 
 namespace PlacementPrep
 {
@@ -125,7 +127,53 @@ namespace PlacementPrep
 
         private void BindFeedbacks()
         {
-            var query = AllFeedbacks.AsEnumerable();
+            var combined = new List<FeedbackItem>();
+
+            foreach (var session in StudentProgressStore.GetCompletedInterviews())
+            {
+                combined.Add(new FeedbackItem
+                {
+                    Id = 1000 + combined.Count,
+                    Title = session.ModeDisplayName + " (" + session.TargetRole + ")",
+                    Category = "AI",
+                    CategoryBadge = "GEMINI AI INTERVIEW",
+                    DateFormatted = (session.EndedAt ?? session.StartedAt).ToLocalTime().ToString("MMM dd, hh:mm tt"),
+                    ScorePercent = session.OverallScore,
+                    ScoreBadgeClass = session.OverallScore >= 80 ? "easy" : (session.OverallScore >= 60 ? "medium" : "hard"),
+                    Summary = session.ExecutiveSummary ?? "Completed live AI mock interview session.",
+                    Strength = session.Strengths != null && session.Strengths.Count > 0 ? session.Strengths[0] : "Active technical discussion.",
+                    Improvement = session.Improvements != null && session.Improvements.Count > 0 ? session.Improvements[0] : "Deepen edge-case analysis.",
+                    Verdict = session.Verdict ?? "Evaluated",
+                    ActionUrl = "~/Student/InterviewFeedback.aspx?sessionId=" + HttpUtility.UrlEncode(session.SessionId),
+                    ActionLabel = "View Evaluation Report"
+                });
+            }
+
+            string userKey = Session["StudentEmail"] as string ?? "default";
+            foreach (var sub in StudentProgressStore.GetCodingSubmissions(userKey))
+            {
+                int score = string.Equals(sub.Verdict, "Accepted", StringComparison.OrdinalIgnoreCase) ? 95 : 65;
+                combined.Add(new FeedbackItem
+                {
+                    Id = 2000 + combined.Count,
+                    Title = "Problem #" + sub.ProblemId + " " + sub.ProblemTitle + " (" + sub.Language + ")",
+                    Category = "Code",
+                    CategoryBadge = "JUDGE0 CODE EXECUTION",
+                    DateFormatted = sub.SubmittedAt.ToLocalTime().ToString("MMM dd, hh:mm tt"),
+                    ScorePercent = score,
+                    ScoreBadgeClass = score >= 80 ? "easy" : "medium",
+                    Summary = "Executed via Judge0 CE sandbox. Verdict: " + sub.Verdict + " (Runtime: " + sub.Runtime + ").",
+                    Strength = score >= 80 ? "Solution accepted against test cases." : "Submitted code compiled and executed in sandbox.",
+                    Improvement = score >= 80 ? "Consider reviewing space-time trade-offs." : "Check boundary inputs and output formatting.",
+                    Verdict = sub.Verdict,
+                    ActionUrl = "~/Student/CodeEditor.aspx?id=" + sub.ProblemId,
+                    ActionLabel = "Review in IDE"
+                });
+            }
+
+            combined.AddRange(AllFeedbacks);
+
+            var query = combined.AsEnumerable();
             if (CurrentFilter != "All")
             {
                 query = query.Where(f => f.Category.Equals(CurrentFilter, StringComparison.OrdinalIgnoreCase));

@@ -49,16 +49,26 @@
             <ItemTemplate>
                 <div class="fac-subject-card">
                     <div class="fac-subject-header">
-                        <span class="fac-code-tag"><%# Eval("SubjectCode") %></span>
-                        <span style="font-size:10px; color:var(--fac-muted);">Sem <%# Eval("Semester") %></span>
+                        <span class="fac-code-tag">Track <%# Container.ItemIndex + 1 %></span>
+                        <span style="font-size:10px; color:var(--fac-muted);"><%# Eval("Units.Count") %> units</span>
                     </div>
                     <div>
-                        <h3 style="margin:0 0 4px; font-size:13px; color:var(--fac-text);"><%# Eval("SubjectName") %></h3>
-                        <p style="margin:0; font-size:11px; color:var(--fac-muted);"><%# Eval("Department") %></p>
+                        <h3 style="margin:0 0 4px; font-size:13px; color:var(--fac-text);"><%# Server.HtmlEncode(Convert.ToString(Eval("Title"))) %></h3>
+                        <p style="margin:0; font-size:11px; color:var(--fac-muted);"><%# Server.HtmlEncode(Convert.ToString(Eval("Subtitle"))) %></p>
                     </div>
+                    <ul style="list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; font-size:11px;">
+                        <asp:Repeater ID="rptUnits" runat="server" DataSource='<%# Eval("Units") %>'>
+                            <ItemTemplate>
+                                <li style="display:flex; justify-content:space-between; gap:8px;">
+                                    <span><strong>Unit <%# Eval("UnitNumber") %>:</strong> <%# Server.HtmlEncode(Convert.ToString(Eval("Title"))) %></span>
+                                    <strong><%# Eval("CoveragePercent") %>%</strong>
+                                </li>
+                            </ItemTemplate>
+                        </asp:Repeater>
+                    </ul>
                     <div style="display:flex; justify-content:space-between; font-size:11px; padding-top:8px; border-top:1px solid #f0f3f8;">
-                        <span>Topics: <strong><%# Eval("TopicsCount") %></strong></span>
-                        <span>Cohort Readiness: <strong><%# Eval("ReadinessRate", "{0:F1}") %>%</strong></span>
+                        <span>Units: <strong><%# Eval("Units.Count") %></strong></span>
+                        <span>Average Coverage: <strong><%# Eval("AverageCoverage", "{0:F1}") %>%</strong></span>
                     </div>
                 </div>
             </ItemTemplate>

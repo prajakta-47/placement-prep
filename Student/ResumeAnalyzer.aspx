@@ -16,7 +16,12 @@
                 <span>AI EVALUATION ENGINE &bull; VERSION 3.4</span>
             </div>
             <h1>Upload Your Resume</h1>
-            <p>Submit your latest resume for our AI parser to extract skills, experience, and format quality. We recommend uploading a clean PDF for the most accurate analysis.</p>
+            <p>Submit your latest resume for our Google Gemini AI parser to extract skills, experience, and ATS quality, or build one from scratch using our AI Resume Builder.</p>
+            <div style="margin-top:10px;">
+                <a href="<%= ResolveUrl("~/Student/ResumeBuilder.aspx") %>" class="stu-btn-primary" style="display:inline-flex; align-items:center; gap:6px; text-decoration:none; font-size:11px; padding:7px 14px;">
+                    + Open AI Resume Builder &rarr;
+                </a>
+            </div>
         </header>
 
         <!-- Feedback Alert Panel -->

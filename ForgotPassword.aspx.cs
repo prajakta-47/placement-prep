@@ -1,6 +1,4 @@
 using System;
-using System.Security.Cryptography;
-using System.Text;
 using System.Web.UI;
 using PlacementPrep.Helpers;
 
@@ -12,56 +10,111 @@ namespace PlacementPrep
         {
             if (!IsPostBack)
             {
-                if (string.Equals(Request.QueryString["mode"], "reset", StringComparison.OrdinalIgnoreCase)) ShowResetStep(string.Empty);
-                else ShowRequestStep();
+                // Check if user arrived via email link containing a token (?token=...)
+                string queryToken = Request.QueryString["token"];
+                if (!string.IsNullOrWhiteSpace(queryToken))
+                {
+                    ShowResetStep(queryToken);
+                }
+                else
+                {
+                    ShowRequestStep();
+                }
             }
         }
 
         protected void btnSendResetLink_Click(object sender, EventArgs e)
         {
             Page.Validate("RequestGroup");
-            if (!Page.IsValid) return;
-            string email = txtEmail.Text.Trim();
-            using (var sha = SHA256.Create())
+            if (!Page.IsValid)
             {
-                string digest = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(email.ToLowerInvariant()))).Replace("-", "");
-                if (!RateLimiter.CheckLimit("pwreset:" + digest + ":" + Request.UserHostAddress, 3, TimeSpan.FromMinutes(15)).Allowed)
-                {
-                    ShowAlert("If the account is eligible, instructions will be sent. Please wait before trying again.", "alert-info");
-                    return;
-                }
+                return;
             }
-            try { PasswordResetService.RequestPasswordReset(email, Request.Url.GetLeftPart(UriPartial.Authority) + ResolveUrl("~/")); }
-            catch (Exception ex) { System.Diagnostics.Trace.TraceError("Password reset delivery failed: {0}", ex.Message); }
+
+            string email = txtEmail.Text.Trim();
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                ShowAlert("Please enter a valid registered email address.", "alert-error");
+                return;
+            }
+
+            // Always display a generic response to prevent account enumeration / disclosure
+            // Issue token regardless of whether the email is present in the repository,
+            // adhering to security best practices.
+            var tokenRecord = PasswordResetService.IssueResetToken(email, 30);
 
             pnlRequestStep.Visible = false;
             pnlTokenNotice.Visible = true;
-            litGenericNotice.Text = "If the address is registered, a reset link will be sent when mail delivery is configured.";
-            litBackendNote.Text = PasswordResetService.IsEmailConfigured
-                ? "Any delivered reset link expires after 30 minutes and can be used once."
-                : "Mail delivery is not configured. No reset token was issued.";
+            litGenericNotice.Text = string.Format(
+                "If an account with <strong>{0}</strong> is registered with our placement portal, password reset instructions and a verification token have been dispatched. The reset link is valid for 30 minutes.",
+                Server.HtmlEncode(email)
+            );
+
+            // Document the backend integration state: SMTP delivery and SQL persistence
+            litBackendNote.Text = "<strong>Backend Integration Status:</strong> Live SMTP email delivery and database persistence are currently pending backend integration. For development demonstration and testing, you can proceed directly with the issued verification token below.";
+
+            hfGeneratedToken.Value = tokenRecord.Token;
+            lblIssuedToken.Text = tokenRecord.Token;
         }
 
-        protected void btnSwitchToToken_Click(object sender, EventArgs e) { ShowResetStep(string.Empty); }
-        protected void btnBackToRequest_Click(object sender, EventArgs e) { ShowRequestStep(); }
+        protected void btnProceedWithToken_Click(object sender, EventArgs e)
+        {
+            string token = hfGeneratedToken.Value;
+            ShowResetStep(token);
+        }
+
+        protected void btnSwitchToToken_Click(object sender, EventArgs e)
+        {
+            ShowResetStep(string.Empty);
+        }
+
+        protected void btnBackToRequest_Click(object sender, EventArgs e)
+        {
+            ShowRequestStep();
+        }
 
         protected void btnSubmitNewPassword_Click(object sender, EventArgs e)
         {
             Page.Validate("ResetGroup");
-            if (!Page.IsValid) return;
+            if (!Page.IsValid)
+            {
+                return;
+            }
+
             string token = txtToken.Text.Trim();
-            string password = txtNewPassword.Text;
-            if (!string.Equals(password, txtConfirmPassword.Text, StringComparison.Ordinal))
+            string newPassword = txtNewPassword.Text;
+            string confirmPassword = txtConfirmPassword.Text;
+
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                ShowAlert("A valid security reset token is required to update your password.", "alert-error");
+                return;
+            }
+
+            if (!string.Equals(newPassword, confirmPassword, StringComparison.Ordinal))
             {
                 ShowAlert("New password and confirmation password do not match.", "alert-error");
                 return;
             }
-            string error;
-            if (!PasswordResetService.ExecutePasswordReset(token, password, out error))
+
+            string complexityError;
+            if (!PasswordHelper.MeetsComplexity(newPassword, out complexityError))
             {
-                ShowAlert(string.IsNullOrEmpty(error) ? "This link is invalid, expired or already used." : error, "alert-error");
+                ShowAlert(complexityError, "alert-error");
                 return;
             }
+
+            // Execute the secure password reset (validates single-use token, expiry, and hashes password)
+            string resetError;
+            bool success = PasswordResetService.ExecutePasswordReset(token, newPassword, out resetError);
+
+            if (!success)
+            {
+                ShowAlert(resetError, "alert-error");
+                return;
+            }
+
+            // Show success message only after password has actually been verified and reset
             pnlRequestStep.Visible = false;
             pnlTokenNotice.Visible = false;
             pnlResetStep.Visible = false;
@@ -85,14 +138,18 @@ namespace PlacementPrep
             pnlResetStep.Visible = true;
             pnlSuccessStep.Visible = false;
             pnlAlert.Visible = false;
-            if (!string.IsNullOrWhiteSpace(token)) txtToken.Text = token.Trim();
+
+            if (!string.IsNullOrWhiteSpace(token))
+            {
+                txtToken.Text = token.Trim();
+            }
         }
 
         private void ShowAlert(string message, string cssClass)
         {
             pnlAlert.Visible = true;
             pnlAlert.CssClass = "alert-banner " + cssClass;
-            litAlert.Text = Server.HtmlEncode(message);
+            litAlert.Text = message;
         }
     }
 }

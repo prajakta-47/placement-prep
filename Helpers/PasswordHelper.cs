@@ -205,7 +205,10 @@ namespace PlacementPrep.Helpers
                 return false;
             }
 
-            bool hasUpper = false, hasLower = false, hasDigit = false, hasSpecial = false;
+            var hasUpper = false;
+            var hasLower = false;
+            var hasDigit = false;
+            var hasSpecial = false;
             foreach (var ch in password)
             {
                 if (char.IsUpper(ch)) hasUpper = true;
@@ -216,7 +219,7 @@ namespace PlacementPrep.Helpers
 
             if (!hasUpper || !hasLower || !hasDigit || !hasSpecial)
             {
-                errorMessage = "Password must include uppercase, lowercase, number, and special character.";
+                errorMessage = "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number, and a special character.";
                 return false;
             }
 

@@ -310,7 +310,11 @@ namespace PlacementPrep
                 return;
             }
 
-            if (string.Equals(user.AccountStatus, "Suspended", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(user.AccountStatus, "Pending", StringComparison.OrdinalIgnoreCase))
+            {
+                lnkSuspend.Text = "Approve";     // admin approval of a self-registered Faculty account
+            }
+            else if (string.Equals(user.AccountStatus, "Suspended", StringComparison.OrdinalIgnoreCase))
             {
                 lnkSuspend.Text = "Activate";
             }
@@ -340,6 +344,9 @@ namespace PlacementPrep
                         break;
                     case "ResetPassword":
                         ResetPassword(userId);
+                        break;
+                    case "DeleteUser":
+                        DeleteUser(userId);
                         break;
                 }
             }
@@ -508,6 +515,26 @@ namespace PlacementPrep
                     ? "User account for <strong>" + Server.HtmlEncode(user.FullName) + "</strong> suspended."
                     : "User account for <strong>" + Server.HtmlEncode(user.FullName) + "</strong> activated.",
                 false);
+            BindPage();
+        }
+
+        private void DeleteUser(int userId)
+        {
+            var user = _users.GetById(userId);
+            if (user == null)
+            {
+                ShowMessage("User not found.", true);
+                return;
+            }
+
+            if (IsCurrentAdmin(userId))
+            {
+                ShowMessage("You cannot delete your own administrator account.", true);
+                return;
+            }
+
+            _users.DeleteUser(userId);
+            ShowMessage("User account for <strong>" + Server.HtmlEncode(user.FullName) + "</strong> deleted.", false);
             BindPage();
         }
 

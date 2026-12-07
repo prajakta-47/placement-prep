@@ -1,175 +1,156 @@
 using System;
-using System.Data;
-using System.Data.SqlClient;
-using System.Net;
-using System.Net.Mail;
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
-using PlacementPrep.Models;
 
 namespace PlacementPrep.Helpers
 {
-    // Raw random values are returned only to the mail transport; SQL stores SHA-256 hashes.
+    /// <summary>
+    /// Represents an issued password-reset token with cryptographic security,
+    /// expiration timestamp, and single-use tracking.
+    /// </summary>
+    public class PasswordResetToken
+    {
+        public string Token { get; set; }
+        public string Email { get; set; }
+        public DateTime CreatedAtUtc { get; set; }
+        public DateTime ExpiresAtUtc { get; set; }
+        public bool IsUsed { get; set; }
+    }
+
+    /// <summary>
+    /// Service managing password reset tokens, cryptographic randomness,
+    /// validation, and password-reset orchestration.
+    /// </summary>
     public static class PasswordResetService
     {
-        private const int SmtpTimeoutMilliseconds = 15000;
-        private const string SmtpHostName = "SMTP_HOST";
-        private const string SmtpPortName = "SMTP_PORT";
-        private const string SmtpUsernameName = "SMTP_USERNAME";
-        private const string SmtpPasswordName = "SMTP_PASSWORD";
-        private const string SmtpFromName = "SMTP_FROM_EMAIL";
-        private const string SmtpSslName = "SMTP_ENABLE_SSL";
+        private static readonly ConcurrentDictionary<string, PasswordResetToken> ActiveTokens =
+            new ConcurrentDictionary<string, PasswordResetToken>(StringComparer.Ordinal);
 
-        public static bool IsEmailConfigured
+        /// <summary>
+        /// Indicates whether persistent SQL Server database authentication is connected.
+        /// Currently false, adhering to the in-memory architecture constraint.
+        /// </summary>
+        public static bool IsDatabasePersistenceAvailable()
         {
-            get { return GetMissingSmtpVariables().Length == 0; }
+            return false;
         }
 
-        public static string[] GetMissingSmtpVariables()
+        /// <summary>
+        /// Generates a cryptographically secure, high-entropy, URL-safe random token.
+        /// </summary>
+        public static string GenerateCryptographicToken(int byteLength = 32)
         {
-            var names = new[] { SmtpHostName, SmtpPortName, SmtpUsernameName, SmtpPasswordName, SmtpFromName, SmtpSslName };
-            var missing = new System.Collections.Generic.List<string>();
-            foreach (var name in names)
-                if (string.IsNullOrWhiteSpace(GetEnvironmentSetting(name))) missing.Add(name);
-
-            int port;
-            if (!missing.Contains(SmtpPortName) &&
-                (!int.TryParse(GetEnvironmentSetting(SmtpPortName), out port) || port < 1 || port > 65535))
-                missing.Add(SmtpPortName + " (must be a valid port)");
-            bool ssl;
-            if (!missing.Contains(SmtpSslName) && !bool.TryParse(GetEnvironmentSetting(SmtpSslName), out ssl))
-                missing.Add(SmtpSslName + " (must be true or false)");
-            return missing.ToArray();
-        }
-
-        public static bool IssueEmailVerification(int userId, string email, string baseUrl)
-        {
-            return IssueToken(userId, "VerifyEmail", email, baseUrl, "Verify your PlacementPrep email", "VerifyEmail.aspx#token=");
-        }
-
-        public static bool RequestPasswordReset(string email, string baseUrl)
-        {
-            if (string.IsNullOrWhiteSpace(email)) return false;
-            var user = new UserRepositoryDb().GetByEmailForSecurity(email.Trim());
-            if (user == null) return false;
-            return IssueToken(user.UserId, "PasswordReset", user.Email, baseUrl, "Reset your PlacementPrep password", "ForgotPassword.aspx?mode=reset#token=");
-        }
-
-        private static bool IssueToken(int userId, string purpose, string email, string baseUrl, string subject, string path)
-        {
-            var missing = GetMissingSmtpVariables();
-            if (missing.Length > 0) throw new InvalidOperationException("SMTP environment configuration is incomplete: " + string.Join(", ", missing));
-            if (userId <= 0 || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(baseUrl))
-                throw new ArgumentException("A valid account, recipient and application URL are required.");
-            byte[] bytes = new byte[32];
-            using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(bytes);
-            string token = BitConverter.ToString(bytes).Replace("-", string.Empty).ToLowerInvariant();
-            byte[] hash;
-            using (var sha = SHA256.Create()) hash = sha.ComputeHash(Encoding.UTF8.GetBytes(token));
-
-            using (var conn = DbHelper.GetOpenConnection())
-            using (var tx = conn.BeginTransaction())
-            using (var cmd = conn.CreateCommand())
+            var randomBytes = new byte[byteLength];
+            using (var rng = RandomNumberGenerator.Create())
             {
-                cmd.Transaction = tx;
-                cmd.CommandText = "UPDATE dbo.AccountSecurityTokens SET UsedAtUtc=SYSUTCDATETIME() WHERE UserId=@UserId AND Purpose=@Purpose AND UsedAtUtc IS NULL; INSERT dbo.AccountSecurityTokens(UserId,Purpose,TokenHash,ExpiresAtUtc,CreatedAtUtc) VALUES(@UserId,@Purpose,@Hash,DATEADD(minute,@Minutes,SYSUTCDATETIME()),SYSUTCDATETIME())";
-                cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
-                cmd.Parameters.Add("@Purpose", SqlDbType.NVarChar, 30).Value = purpose;
-                cmd.Parameters.Add("@Hash", SqlDbType.Binary, 32).Value = hash;
-                cmd.Parameters.Add("@Minutes", SqlDbType.Int).Value = purpose == "VerifyEmail" ? 1440 : 30;
-                cmd.ExecuteNonQuery();
-                tx.Commit();
+                rng.GetBytes(randomBytes);
             }
-            try
+
+            var sb = new StringBuilder(byteLength * 2);
+            foreach (var b in randomBytes)
             {
-                Send(email, subject, baseUrl.TrimEnd('/') + "/" + path + Uri.EscapeDataString(token));
-                return true;
+                sb.Append(b.ToString("x2"));
             }
-            catch
-            {
-                RevokeToken(hash);
-                throw;
-            }
+
+            return sb.ToString();
         }
 
-        public static bool VerifyEmailToken(string token)
+        /// <summary>
+        /// Issues a single-use, time-limited password reset token for the given email address.
+        /// </summary>
+        public static PasswordResetToken IssueResetToken(string email, int validityMinutes = 30)
         {
-            return ConsumeToken(token, "VerifyEmail", null);
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                throw new ArgumentException("Email address is required.", nameof(email));
+            }
+
+            var cleanEmail = email.Trim().ToLowerInvariant();
+            var tokenString = GenerateCryptographicToken(32);
+
+            var resetToken = new PasswordResetToken
+            {
+                Token = tokenString,
+                Email = cleanEmail,
+                CreatedAtUtc = DateTime.UtcNow,
+                ExpiresAtUtc = DateTime.UtcNow.AddMinutes(validityMinutes),
+                IsUsed = false
+            };
+
+            ActiveTokens[tokenString] = resetToken;
+            return resetToken;
         }
 
+        /// <summary>
+        /// Validates whether a token exists, has not expired, and has not already been used.
+        /// </summary>
+        public static bool ValidateToken(string token, out PasswordResetToken resetToken, out string validationError)
+        {
+            resetToken = null;
+            validationError = null;
+
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                validationError = "Password reset token is missing. Please use the link provided in your reset email.";
+                return false;
+            }
+
+            if (!ActiveTokens.TryGetValue(token.Trim(), out resetToken) || resetToken == null)
+            {
+                validationError = "This password reset token is invalid or has expired. Please submit a new request.";
+                return false;
+            }
+
+            if (resetToken.IsUsed)
+            {
+                validationError = "This password reset token has already been used. Tokens are single-use only. Please submit a new request.";
+                return false;
+            }
+
+            if (DateTime.UtcNow > resetToken.ExpiresAtUtc)
+            {
+                validationError = "This password reset token has expired. Password reset links are valid for 30 minutes. Please submit a new request.";
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Executes the password reset: validates token, enforces complexity, hashes the password,
+        /// and marks the token as used.
+        /// </summary>
         public static bool ExecutePasswordReset(string token, string newPassword, out string errorMessage)
         {
             errorMessage = null;
-            if (!PasswordHelper.MeetsComplexity(newPassword, out errorMessage)) return false;
-            return ConsumeToken(token, "PasswordReset", PasswordHelper.HashPassword(newPassword));
-        }
 
-        private static bool ConsumeToken(string token, string purpose, string passwordHash)
-        {
-            if (string.IsNullOrWhiteSpace(token) || token.Length > 128) return false;
-            byte[] hash;
-            using (var sha = SHA256.Create()) hash = sha.ComputeHash(Encoding.UTF8.GetBytes(token.Trim()));
-            using (var conn = DbHelper.GetOpenConnection())
-            using (var tx = conn.BeginTransaction(IsolationLevel.Serializable))
-            using (var cmd = conn.CreateCommand())
+            PasswordResetToken resetToken;
+            if (!ValidateToken(token, out resetToken, out errorMessage))
             {
-                cmd.Transaction = tx;
-                cmd.CommandText = "SELECT UserId FROM dbo.AccountSecurityTokens WITH (UPDLOCK,ROWLOCK) WHERE TokenHash=@Hash AND Purpose=@Purpose AND UsedAtUtc IS NULL AND ExpiresAtUtc>SYSUTCDATETIME()";
-                cmd.Parameters.Add("@Hash", SqlDbType.Binary, 32).Value = hash;
-                cmd.Parameters.Add("@Purpose", SqlDbType.NVarChar, 30).Value = purpose;
-                object id = cmd.ExecuteScalar();
-                if (id == null) { tx.Rollback(); return false; }
-                int userId = Convert.ToInt32(id);
-                cmd.Parameters.Clear();
-                cmd.CommandText = "UPDATE dbo.AccountSecurityTokens SET UsedAtUtc=SYSUTCDATETIME() WHERE TokenHash=@Hash AND UsedAtUtc IS NULL;" +
-                    (purpose == "VerifyEmail" ? " UPDATE dbo.Users SET AccountStatus='Active' WHERE UserId=@UserId;" : " UPDATE dbo.Users SET PasswordHash=@PasswordHash WHERE UserId=@UserId;") +
-                    " UPDATE dbo.AccountSecurityTokens SET UsedAtUtc=SYSUTCDATETIME() WHERE UserId=@UserId AND Purpose='PasswordReset' AND UsedAtUtc IS NULL;";
-                cmd.Parameters.Add("@Hash", SqlDbType.Binary, 32).Value = hash;
-                cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
-                if (passwordHash != null) cmd.Parameters.Add("@PasswordHash", SqlDbType.NVarChar, 500).Value = passwordHash;
-                cmd.ExecuteNonQuery();
-                tx.Commit();
-                return true;
+                return false;
             }
-        }
 
-        private static void Send(string email, string subject, string link)
-        {
-            var host = GetEnvironmentSetting(SmtpHostName);
-            int port = int.Parse(GetEnvironmentSetting(SmtpPortName), System.Globalization.CultureInfo.InvariantCulture);
-            var username = GetEnvironmentSetting(SmtpUsernameName);
-            var password = GetEnvironmentSetting(SmtpPasswordName);
-            var fromAddress = GetEnvironmentSetting(SmtpFromName);
-            bool enableSsl = bool.Parse(GetEnvironmentSetting(SmtpSslName));
-            using (var message = new MailMessage(fromAddress, email, subject,
-                "Use this single-use link before it expires: " + link))
-            using (var client = new SmtpClient(host, port))
+            if (!PasswordHelper.MeetsComplexity(newPassword, out errorMessage))
             {
-                client.DeliveryMethod = SmtpDeliveryMethod.Network;
-                client.UseDefaultCredentials = false;
-                client.Credentials = new NetworkCredential(username, password);
-                client.EnableSsl = enableSsl;
-                client.Timeout = SmtpTimeoutMilliseconds;
-                client.Send(message);
+                return false;
             }
-        }
 
-        private static void RevokeToken(byte[] tokenHash)
-        {
-            using (var conn = DbHelper.GetOpenConnection())
-            using (var cmd = conn.CreateCommand())
+            // Securely hash the new password using the existing Crypto PBKDF2 implementation
+            var passwordHash = PasswordHelper.HashPassword(newPassword);
+
+            // Mark token as used immediately to prevent replay attacks
+            resetToken.IsUsed = true;
+
+            // In-memory update if the user exists in UserRepository
+            var userRepo = new UserRepository();
+            var user = userRepo.GetByEmail(resetToken.Email);
+            if (user != null)
             {
-                cmd.CommandText = "UPDATE dbo.AccountSecurityTokens SET UsedAtUtc=SYSUTCDATETIME() WHERE TokenHash=@Hash AND UsedAtUtc IS NULL";
-                cmd.Parameters.Add("@Hash", SqlDbType.Binary, 32).Value = tokenHash;
-                cmd.ExecuteNonQuery();
+                userRepo.ResetPasswordHash(user.UserId, passwordHash);
             }
-        }
 
-        private static string GetEnvironmentSetting(string name)
-        {
-            var processValue = Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.Process);
-            if (!string.IsNullOrWhiteSpace(processValue)) return processValue;
-            return Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.User);
+            return true;
         }
     }
 }

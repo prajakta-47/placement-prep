@@ -7,6 +7,27 @@
     {
         if (!IsPostBack)
         {
+            if (string.Equals(Request.QueryString["registered"], "1", StringComparison.OrdinalIgnoreCase))
+            {
+                pnlAlert.Visible = true;
+                pnlAlert.CssClass = "alert-banner alert-success";
+                litAlert.Text = "&#10003; Account created. Please sign in with your new credentials.";
+            }
+
+            if (string.Equals(Request.QueryString["registered"], "pending", StringComparison.OrdinalIgnoreCase))
+            {
+                pnlAlert.Visible = true;
+                pnlAlert.CssClass = "alert-banner alert-success";
+                litAlert.Text = "&#10003; Request submitted. An administrator must approve your Faculty account before you can sign in.";
+            }
+
+            var existingRole = Session["UserRole"] as string;
+            if (!string.IsNullOrEmpty(existingRole)
+                && !string.Equals(Request.QueryString["logout"], "true", StringComparison.OrdinalIgnoreCase))
+            {
+                Response.Redirect(AuthHelper.GetDashboardUrl(existingRole), true);   // already signed in
+            }
+
             if (string.Equals(Request.QueryString["logout"], "true", StringComparison.OrdinalIgnoreCase))
             {
                 AuthHelper.SignOut(Session);
@@ -22,9 +43,6 @@
         string email = txtEmail.Text.Trim();
         string pass = txtPassword.Text;
 
-        // Debug output
-        System.Diagnostics.Debug.WriteLine("Login attempt for: " + email);
-
         if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(pass))
         {
             pnlAlert.Visible = true;
@@ -33,32 +51,21 @@
             return;
         }
 
-        string role;
-        string displayName;
-        int userId;
-        bool valid = AuthHelper.ValidateCredentials(_userRepo, email, pass, out role, out displayName, out userId);
-        
-        // Debug output
-        System.Diagnostics.Debug.WriteLine("ValidateCredentials result: " + valid);
-        System.Diagnostics.Debug.WriteLine("Role: " + role + ", DisplayName: " + displayName + ", UserId: " + userId);
-        
-        if (valid)
+        UserAccount account;
+        string error;
+        if (AuthService.TryLogin(email, pass, out account, out error))
         {
-            AuthHelper.SetAuthSession(Session, email, role, displayName, userId);
-            
-            // Debug output
-            System.Diagnostics.Debug.WriteLine("Session UserRole: " + Session["UserRole"]);
-            System.Diagnostics.Debug.WriteLine("Session UserId: " + Session["UserId"]);
+            Session.Clear();                       // fresh session data for the new identity
+            AuthHelper.SetAuthSession(Session, account.User.Email, account.Role, account.DisplayName, account.User.UserId);
 
-            string targetUrl = AuthHelper.GetDashboardUrl(role);
-            Response.Redirect(targetUrl, false);
-            Context.ApplicationInstance.CompleteRequest();
+            // Polymorphism: each account subclass knows its own dashboard.
+            Response.Redirect(account.DashboardUrl, true);
         }
         else
         {
             pnlAlert.Visible = true;
             pnlAlert.CssClass = "alert-banner alert-error";
-            litAlert.Text = "Invalid email address or password.";
+            litAlert.Text = Server.HtmlEncode(error);
         }
     }
 </script>
@@ -221,6 +228,122 @@
             background: #fef2f2;
             border: 1px solid #fecaca;
             color: #991b1b;
+        }
+
+        .demo-creds-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 20px;
+        }
+
+        .demo-creds-title {
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #475569;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .demo-creds-tag {
+            font-size: 10px;
+            font-weight: 600;
+            color: #0d766e;
+            background: #ccfbf1;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .demo-creds-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .demo-cred-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #ffffff;
+            border: 1px solid #edf2f7;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 11.5px;
+            transition: all 0.15s ease;
+        }
+
+        .demo-cred-item:hover {
+            border-color: #0d766e;
+            background: #f0fdfa;
+        }
+
+        .demo-cred-details {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow: hidden;
+        }
+
+        .demo-role-badge {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .badge-admin { background: #f3e8ff; color: #7e22ce; }
+        .badge-faculty { background: #e0f2fe; color: #0369a1; }
+        .badge-student { background: #dcfce7; color: #15803d; }
+
+        .demo-cred-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.25;
+        }
+
+        .demo-cred-text strong {
+            font-weight: 600;
+            color: #1e293b;
+            font-size: 11px;
+        }
+
+        .demo-cred-text span {
+            font-size: 10.5px;
+            color: #64748b;
+        }
+
+        .demo-cred-text code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            background: #f1f5f9;
+            padding: 1px 4px;
+            border-radius: 3px;
+            color: #0f172a;
+            font-size: 10px;
+        }
+
+        .demo-autofill-btn {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.15s;
+            flex-shrink: 0;
+        }
+
+        .demo-autofill-btn:hover {
+            background: #0d766e;
+            border-color: #0d766e;
+            color: #ffffff;
         }
 
         .field-group {
@@ -567,6 +690,46 @@
                     <asp:Literal ID="litAlert" runat="server" />
                 </asp:Panel>
 
+                <!-- Compact Demo Credentials Section -->
+                <div class="demo-creds-box">
+                    <div class="demo-creds-title">
+                        <span>Demo Credentials</span>
+                        <span class="demo-creds-tag">1-Click Autofill</span>
+                    </div>
+                    <div class="demo-creds-list">
+                        <div class="demo-cred-item">
+                            <div class="demo-cred-details">
+                                <span class="demo-role-badge badge-admin">Admin</span>
+                                <div class="demo-cred-text">
+                                    <strong>admin@placementprep.local</strong>
+                                    <span>PW: <code>Admin@123</code></span>
+                                </div>
+                            </div>
+                            <button type="button" class="demo-autofill-btn" onclick="fillCredentials('admin@placementprep.local', 'Admin@123')">Autofill</button>
+                        </div>
+                        <div class="demo-cred-item">
+                            <div class="demo-cred-details">
+                                <span class="demo-role-badge badge-faculty">Faculty</span>
+                                <div class="demo-cred-text">
+                                    <strong>faculty@placementprep.local</strong>
+                                    <span>PW: <code>Faculty@123</code></span>
+                                </div>
+                            </div>
+                            <button type="button" class="demo-autofill-btn" onclick="fillCredentials('faculty@placementprep.local', 'Faculty@123')">Autofill</button>
+                        </div>
+                        <div class="demo-cred-item">
+                            <div class="demo-cred-details">
+                                <span class="demo-role-badge badge-student">Student</span>
+                                <div class="demo-cred-text">
+                                    <strong>student@placementprep.local</strong>
+                                    <span>PW: <code>Student@123</code></span>
+                                </div>
+                            </div>
+                            <button type="button" class="demo-autofill-btn" onclick="fillCredentials('student@placementprep.local', 'Student@123')">Autofill</button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Email Field -->
                 <div class="field-group">
                     <label class="field-label" for="<%= txtEmail.ClientID %>">Email Address</label>
@@ -635,7 +798,7 @@
 
                 <!-- Footer Link -->
                 <div class="register-text">
-                    Don't have an account? <a href="javascript:void(0);" onclick="alert('Student and Faculty account creation is managed by the University Placement Cell.');" class="register-link">Create an account</a>
+                    Don't have an account? <a href="<%= ResolveUrl("~/Register.aspx") %>" class="register-link">Create an account</a>
                 </div>
             </div>
 
@@ -647,10 +810,20 @@
 
     </form>
 
-    <script>
+    <script type="text/javascript">
+        /**
+         * Toggles password visibility between masked and plain text.
+         */
         function togglePasswordVisibility() {
-            var input = document.getElementById('<%= txtPassword.ClientID %>');
-            var icon = document.getElementById('eyeIcon');
+            /** @type {HTMLInputElement | null} */
+            var input = /** @type {HTMLInputElement | null} */ (document.getElementById('<%= txtPassword.ClientID %>'));
+            /** @type {SVGElement | HTMLElement | null} */
+            var icon = /** @type {SVGElement | HTMLElement | null} */ (document.getElementById('eyeIcon'));
+
+            if (!input || !icon) {
+                return;
+            }
+
             if (input.type === 'password') {
                 input.type = 'text';
                 icon.innerHTML = '<path d="m2 2 20 20"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>';
@@ -660,17 +833,23 @@
             }
         }
 
-        function showSsoComingSoon(provider) {
-            var modal = document.createElement('div');
-            modal.className = 'sso-modal-overlay';
-            modal.innerHTML = '<div class="sso-modal">' +
-                '<h3>' + provider + ' SSO Integration</h3>' +
-                '<p>Single Sign-On with ' + provider + ' is planned for Phase 3 (AI Integration).</p>' +
-                '<p class="sso-note">Currently, please use your email and password to sign in.</p>' +
-                '<button class="btn-login" onclick="this.closest(\'.sso-modal-overlay\').remove();">Continue with Email</button>' +
-                '</div>';
-            document.body.appendChild(modal);
-            modal.querySelector('button').focus();
+        /**
+         * Autofills demo credentials into login fields.
+         * @param {string} email - Demo user email address.
+         * @param {string} pwd - Demo user password.
+         */
+        function fillCredentials(email, pwd) {
+            /** @type {HTMLInputElement | null} */
+            var emailInput = /** @type {HTMLInputElement | null} */ (document.getElementById('<%= txtEmail.ClientID %>'));
+            /** @type {HTMLInputElement | null} */
+            var pwdInput = /** @type {HTMLInputElement | null} */ (document.getElementById('<%= txtPassword.ClientID %>'));
+
+            if (emailInput) {
+                emailInput.value = email;
+            }
+            if (pwdInput) {
+                pwdInput.value = pwd;
+            }
         }
     </script>
 </body>

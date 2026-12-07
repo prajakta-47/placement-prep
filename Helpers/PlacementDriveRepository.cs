@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using PlacementPrep.Data;
 
 namespace PlacementPrep.Helpers
 {
@@ -30,6 +31,24 @@ namespace PlacementPrep.Helpers
         static PlacementDriveRepository()
         {
             SeedSampleDrives();
+            LoadFromDatabaseOrSeed();
+        }
+
+        /// <summary>Seeds the PlacementDrives table once, then loads the in-memory list from SQL Server.</summary>
+        private static void LoadFromDatabaseOrSeed()
+        {
+            if (!DriveStore.Enabled) return;
+
+            try
+            {
+                var store = new DriveStore();
+                store.SeedIfEmpty(_drives);
+                _drives = store.GetAll().ToList();
+            }
+            catch
+            {
+                // Database trouble: keep running on the in-memory sample data.
+            }
         }
 
         public DriveKpiSummary GetKpiSummary()
@@ -183,13 +202,22 @@ namespace PlacementPrep.Helpers
 
             lock (SyncLock)
             {
-                item.DriveId = ++_nextId;
-                if (string.IsNullOrWhiteSpace(item.DriveCode))
-                {
-                    item.DriveCode = string.Format("DRV-{0}-{1:D3}", DateTime.UtcNow.Year, item.DriveId);
-                }
                 item.CreatedAt = DateTime.UtcNow;
                 item.UpdatedAt = DateTime.UtcNow;
+
+                if (DriveStore.Enabled)
+                {
+                    item.DriveId = 0;
+                    new DriveStore().AddWithCode(item);               // CREATE -> identity key + code
+                }
+                else
+                {
+                    item.DriveId = ++_nextId;
+                    if (string.IsNullOrWhiteSpace(item.DriveCode))
+                    {
+                        item.DriveCode = string.Format("DRV-{0}-{1:D3}", DateTime.UtcNow.Year, item.DriveId);
+                    }
+                }
 
                 _drives.Add(CloneDrive(item));
                 return true;
@@ -244,6 +272,19 @@ namespace PlacementPrep.Helpers
                     return false;
                 }
 
+                if (DriveStore.Enabled)
+                {
+                    var persisted = CloneDrive(item);
+                    persisted.DriveCode = existing.DriveCode;
+                    persisted.CompanyName = item.CompanyName.Trim();
+                    persisted.JobRole = item.JobRole.Trim();
+                    persisted.ApplicantCount = existing.ApplicantCount;
+                    persisted.ShortlistedCount = existing.ShortlistedCount;
+                    persisted.OfferedCount = existing.OfferedCount;
+                    persisted.CreatedAt = existing.CreatedAt;
+                    new DriveStore().Update(persisted);               // UPDATE
+                }
+
                 existing.CompanyId = item.CompanyId;
                 existing.CompanyName = item.CompanyName.Trim();
                 existing.JobRole = item.JobRole.Trim();
@@ -278,6 +319,7 @@ namespace PlacementPrep.Helpers
                     return false;
                 }
 
+                if (DriveStore.Enabled) new DriveStore().Delete(driveId);   // DELETE
                 _drives.Remove(existing);
                 return true;
             }
@@ -300,6 +342,7 @@ namespace PlacementPrep.Helpers
                 }
 
                 existing.UpdatedAt = DateTime.UtcNow;
+                if (DriveStore.Enabled) new DriveStore().Update(existing);
                 return true;
             }
         }

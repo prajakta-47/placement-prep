@@ -168,7 +168,7 @@
                                    style='<%# Eval("IsCompleted").ToString() == "True" ? "font-size:10px; padding:4px 10px; text-decoration:none;" : "display:none;" %>'>
                                     Review &rsaquo;
                                 </a>
-                                <a href='<%# ResolveUrl("~/Student/TestResults.aspx?mock=" + Eval("Id")) %>' 
+                                <a href='<%# ResolveUrl("~/Student/TestRunner.aspx?mock=" + Eval("Id")) %>' 
                                    class="stu-btn-primary" 
                                    style="font-size:10px; padding:4px 12px; text-decoration:none;">
                                     <%# Eval("ActionBtnText") %> &rarr;

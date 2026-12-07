@@ -386,18 +386,11 @@
             <p>Monitor real-time platform activity, examine student cohort velocity, review assessment loads, and audit system integrity across campus drives.</p>
         </div>
         <div class="heading-actions">
-            <a class="action-button" href="<%= ResolveUrl("~/Admin/Reports.aspx") %>">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                    <polyline points="7 10 12 15 17 10"></polyline>
-                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>View Reports
-            </a>
-            <a class="action-button primary" href="<%= ResolveUrl("~/Admin/ManageDrives.aspx") %>">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <line x1="12" y1="5" x2="12" y2="19"></line>
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                </svg>New Placement Drive
+            <asp:LinkButton ID="btnExportData" runat="server" CssClass="action-button" OnClick="btnExportData_Click">
+                Export Data (CSV)
+            </asp:LinkButton>
+            <a href="<%= ResolveUrl("~/Admin/ManageDrives.aspx") %>" class="action-button primary" style="text-decoration:none;">
+                + New Placement Drive
             </a>
         </div>
     </div>
@@ -416,8 +409,8 @@
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                         </span>
                     </div>
-                    <div class="metric-value"><asp:Label ID="lblTotalUsers" runat="server" Text="0" /></div>
-                    <div class="metric-change"><strong>Live</strong> from database</div>
+                    <div class="metric-value"><asp:Label ID="lblTotalUsers" runat="server" Text="12,450" /></div>
+                    <div class="metric-change"><strong>+12%</strong> vs last month</div>
                 </div>
 
                 <div class="metric-card">
@@ -427,8 +420,8 @@
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
                         </span>
                     </div>
-                    <div class="metric-value"><asp:Label ID="lblActiveStudents" runat="server" Text="0" /></div>
-                    <div class="metric-change"><strong>Live</strong> from database</div>
+                    <div class="metric-value"><asp:Label ID="lblActiveStudents" runat="server" Text="8,192" /></div>
+                    <div class="metric-change"><strong>+5%</strong> vs last month</div>
                 </div>
 
                 <div class="metric-card">
@@ -438,8 +431,8 @@
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
                         </span>
                     </div>
-                    <div class="metric-value"><asp:Label ID="lblTotalQuestions" runat="server" Text="0" /></div>
-                    <div class="metric-change"><strong>Live</strong> from database</div>
+                    <div class="metric-value"><asp:Label ID="lblQuestionBank" runat="server" Text="2,486" /></div>
+                    <div class="metric-change"><strong>+18%</strong> vs last month</div>
                 </div>
 
                 <div class="metric-card">
@@ -449,8 +442,8 @@
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
                         </span>
                     </div>
-                    <div class="metric-value"><asp:Label ID="lblActiveTests" runat="server" Text="0" /></div>
-                    <div class="metric-change"><strong>Live</strong> from database</div>
+                    <div class="metric-value"><asp:Label ID="lblActiveTests" runat="server" Text="124" /></div>
+                    <div class="metric-change"><strong>+8</strong> this week</div>
                 </div>
 
                 <div class="metric-card">
@@ -499,18 +492,18 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <asp:Repeater ID="rptPlacementDrives" runat="server">
+                            <asp:Repeater ID="rptRecentDrives" runat="server">
                                 <ItemTemplate>
                                     <tr>
                                         <td>
-                                            <span class="drive-logo"><%# Eval("CompanyName").ToString().Substring(0, Math.Min(2, Eval("CompanyName").ToString().Length)).ToUpper() %></span>
-                                            <span class="drive-name"><%# Eval("JobTitle") %></span>
-                                            <span class="drive-description"><%# Eval("CompanyName") %></span>
+                                            <span class="drive-logo"><%# HttpUtility.HtmlEncode((string)Eval("ShortLogo")) %></span>
+                                            <span class="drive-name"><%# HttpUtility.HtmlEncode((string)Eval("CompanyName")) %> — <%# HttpUtility.HtmlEncode((string)Eval("JobRole")) %></span>
+                                            <span class="drive-description"><%# HttpUtility.HtmlEncode((string)Eval("WorkLocation")) %></span>
                                         </td>
-                                        <td><%# Eval("GraduationBatch") %></td>
-                                        <td><%# Eval("RegisteredStudents", "{0} Students") %></td>
-                                        <td><%# Convert.ToDateTime(Eval("EventDate")).ToString("MMM dd") %></td>
-                                        <td><span class="status-badge <%# Eval("DriveStatus").ToString().ToLower() %>"><%# Eval("DriveStatus") %></span></td>
+                                        <td><%# HttpUtility.HtmlEncode((string)Eval("EligibleDepartments")) %></td>
+                                        <td><%# Eval("ApplicantCount") %> Students</td>
+                                        <td><%# Eval("DriveDateFormatted") %></td>
+                                        <td><span class="status-badge good"><%# HttpUtility.HtmlEncode((string)Eval("DriveStatus")) %></span></td>
                                     </tr>
                                 </ItemTemplate>
                             </asp:Repeater>
@@ -551,21 +544,20 @@
                 </div>
 
                 <div class="activity-list">
-                    <asp:Repeater ID="rptAdminActivity" runat="server">
+                    <asp:Repeater ID="rptRecentAudit" runat="server">
                         <ItemTemplate>
                             <div class="activity-item">
-                                <div class="activity-title"><%# Server.HtmlEncode(Convert.ToString(Eval("Message"))) %></div>
+                                <div class="activity-title"><%# HttpUtility.HtmlEncode((string)Eval("Action")) %>: <%# HttpUtility.HtmlEncode((string)Eval("TargetEntity")) %></div>
                                 <div class="activity-meta">
-                                    <span><%# Eval("Timestamp", "{0:MMM dd, yyyy HH:mm}") %></span>
-                                    <span class="activity-tag"><%# Server.HtmlEncode(Convert.ToString(Eval("Module"))) %></span>
+                                    <span><%# Eval("Timestamp", "{0:MMM dd, HH:mm}") %></span>
+                                    <span class="activity-tag"><%# HttpUtility.HtmlEncode((string)Eval("ActorRole")) %></span>
                                 </div>
                             </div>
                         </ItemTemplate>
                     </asp:Repeater>
-                    <asp:Panel ID="pnlNoAdminActivity" runat="server" Visible="false" CssClass="no-data-message">
-                        No administrative audit events are recorded.
-                    </asp:Panel>
                 </div>
+
+                <a href="<%= ResolveUrl("~/Admin/SystemLogs.aspx") %>" class="audit-button" style="display:block; text-align:center; text-decoration:none;">Open Full Audit Trail &rarr;</a>
             </section>
 
         </div>

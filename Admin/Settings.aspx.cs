@@ -13,7 +13,11 @@ namespace PlacementPrep
         {
             if (!IsPostBack)
             {
-                LoadSettings();
+                // Admin Settings Initialization
+                if (txtUniversityName != null)
+                {
+                    LoadSettings();
+                }
             }
         }
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using PlacementPrep.Data;
 
 namespace PlacementPrep.Helpers
 {
@@ -31,6 +32,29 @@ namespace PlacementPrep.Helpers
         static TestRepository()
         {
             SeedSampleTests();
+            LoadFromDatabaseOrSeed();
+        }
+
+        /// <summary>Seeds the MockTests table once, then loads the in-memory list from SQL Server.</summary>
+        private static void LoadFromDatabaseOrSeed()
+        {
+            if (!TestStore.Enabled) return;
+
+            try
+            {
+                var store = new TestStore();
+                store.SeedIfEmpty(_tests);
+                _tests = store.GetAll().OrderByDescending(t => t.TestId).ToList();
+            }
+            catch
+            {
+                // Database trouble: keep running on the in-memory sample data.
+            }
+        }
+
+        private static void Persist(TestItem t)
+        {
+            if (TestStore.Enabled) new TestStore().Update(t);
         }
 
         public TestKpiSummary GetKpiSummary()
@@ -127,17 +151,26 @@ namespace PlacementPrep.Helpers
 
             lock (SyncLock)
             {
-                _nextId++;
-                test.TestId = _nextId;
-                if (string.IsNullOrWhiteSpace(test.TestCode))
-                {
-                    test.TestCode = string.Format(CultureInfo.InvariantCulture, "TST-2026-{0:D3}", test.TestId);
-                }
                 test.CreatedAt = DateTime.UtcNow;
                 test.UpdatedAt = DateTime.UtcNow;
                 if (string.IsNullOrWhiteSpace(test.CreatedBy))
                 {
                     test.CreatedBy = "Admin Superuser";
+                }
+
+                if (TestStore.Enabled)
+                {
+                    test.TestId = 0;
+                    new TestStore().AddWithCode(test);                // CREATE -> identity key + code
+                }
+                else
+                {
+                    _nextId++;
+                    test.TestId = _nextId;
+                    if (string.IsNullOrWhiteSpace(test.TestCode))
+                    {
+                        test.TestCode = string.Format(CultureInfo.InvariantCulture, "TST-2026-{0:D3}", test.TestId);
+                    }
                 }
                 _tests.Insert(0, test);
             }
@@ -178,6 +211,7 @@ namespace PlacementPrep.Helpers
                     existing.SelectedQuestionCodes = test.SelectedQuestionCodes;
                 }
                 existing.UpdatedAt = DateTime.UtcNow;
+                Persist(existing);                                    // UPDATE
             }
         }
 
@@ -190,6 +224,7 @@ namespace PlacementPrep.Helpers
                 {
                     existing.Status = "Published";
                     existing.UpdatedAt = DateTime.UtcNow;
+                    Persist(existing);
                 }
             }
         }
@@ -205,6 +240,7 @@ namespace PlacementPrep.Helpers
                     if (start.HasValue) existing.ScheduledStart = start.Value;
                     if (end.HasValue) existing.ScheduledEnd = end.Value;
                     existing.UpdatedAt = DateTime.UtcNow;
+                    Persist(existing);
                 }
             }
         }
@@ -218,6 +254,7 @@ namespace PlacementPrep.Helpers
                 {
                     existing.Status = "Draft";
                     existing.UpdatedAt = DateTime.UtcNow;
+                    Persist(existing);
                 }
             }
         }
@@ -231,6 +268,7 @@ namespace PlacementPrep.Helpers
                 {
                     existing.Status = "Archived";
                     existing.UpdatedAt = DateTime.UtcNow;
+                    Persist(existing);
                 }
             }
         }
@@ -242,6 +280,7 @@ namespace PlacementPrep.Helpers
                 var existing = _tests.FirstOrDefault(t => t.TestId == testId);
                 if (existing != null)
                 {
+                    if (TestStore.Enabled) new TestStore().Delete(testId);   // DELETE
                     _tests.Remove(existing);
                 }
             }

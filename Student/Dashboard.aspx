@@ -408,12 +408,9 @@
 
 <div class="student-dashboard" style="padding: 0 18px 24px; max-width: 1400px; margin: 0 auto;">
 
-    <!-- Welcome Header -->
-    <section class="student-welcome" style="padding: 8px 0 4px; margin-bottom: 24px;">
-        <h1 style="font-size: 26px; font-weight: 800; margin: 0 0 4px; letter-spacing: -0.8px; color: var(--stu-text);">
-            Welcome, <asp:Label ID="lblWelcomeName" runat="server" Text="Student" />!
-        </h1>
-        <p style="margin: 0; font-size: 11px; color: var(--stu-muted);">Your placement preparation progress and upcoming opportunities.</p>
+    <section class="student-welcome">
+        <h1>Welcome, <asp:Label ID="lblStudentName" runat="server" Text="Candidate" />!</h1>
+        <p><asp:Label ID="lblWelcomeSubtitle" runat="server" Text="You have scheduled tests and AI interview modules ready." /></p>
     </section>
 
     <!-- Stat Cards Row -->
@@ -500,45 +497,52 @@
                         <span class="resume-value"><asp:Label ID="lblResumeName" runat="server" Text="Not uploaded" /></span>
                         <span class="resume-score"><asp:Label ID="lblResumeScore" runat="server" Text="ATS Score: --" /></span>
                     </div>
-                    <a href="<%= ResolveUrl("~/Student/ResumeAnalyzer.aspx") %>" class="resume-action">
-                        <asp:Label ID="lblResumeAction" runat="server" Text="Upload Resume" /> →
+                    <a class="student-module-action" href="<%= ResolveUrl("~/Student/TestRunner.aspx?cat=Quant") %>">
+                        Start Practice Test &rarr;
                     </a>
                 </div>
-            </div>
 
-            <!-- Recent Applications -->
-            <section class="section-card">
-                <div class="section-header">
-                    <div>
-                        <h2 class="section-title">Recent Applications</h2>
-                        <p class="section-subtitle">Track your placement drive applications</p>
-                    </div>
-                    <a href="<%= ResolveUrl("~/Student/MyApplications.aspx") %>" class="section-action">View All →</a>
-                </div>
-                <div class="app-list">
-                    <asp:Repeater ID="rptApplications" runat="server">
-                        <ItemTemplate>
-                            <a href='<%# ResolveUrl("~/Student/ApplicationDetails.aspx?id=" + Eval("ApplicationId")) %>' class="app-item" style="text-decoration:none; color:inherit;">
-                                <div class="app-main">
-                                    <span class="app-company-badge"><%# Eval("CompanyName") %></span>
-                                    <div class="app-info">
-                                        <div class="app-role"><%# Eval("JobRole") %></div>
-                                        <div class="app-stage">
-                                            <span class="app-badge <%# Eval("ApplicationStatus").ToString().ToLower() %>"><%# Eval("ApplicationStatus") %></span>
-                                            <span><%# Eval("RecruitmentStage") %></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <span class="app-date">Applied: <%# Eval("AppliedDate", "{0:MMM dd, yyyy}") %></span>
-                            </a>
-                        </ItemTemplate>
-                    </asp:Repeater>
-                    <asp:Panel ID="pnlNoApplications" runat="server" Visible="false">
-                        <div class="empty-state">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                            <h3>No applications yet</h3>
-                            <p>You haven't applied to any placement drives.</p>
-                            <a href="<%= ResolveUrl("~/Student/PlacementDrives.aspx") %>" class="stu-btn-primary" style="display:inline-flex; align-items:center; gap:6px; padding:8px 16px; font-size:10.5px; text-decoration:none;">Browse Drives →</a>
+                <div class="student-mastery-grid">
+
+                    <article class="student-mastery-card">
+                        <div class="student-mastery-title">
+                            <span class="student-mastery-icon">&lt;&gt;</span>
+                            <span>Technical Core</span>
+                        </div>
+                        <div class="student-progress-label">
+                            <span>Progress</span>
+                            <strong><asp:Label ID="lblTechMastery" runat="server" Text="68%" /></strong>
+                        </div>
+                        <div class="student-progress-track">
+                            <div id="barTechMastery" runat="server" class="student-progress-fill" style="width:68%"></div>
+                        </div>
+                    </article>
+
+                    <article class="student-mastery-card">
+                        <div class="student-mastery-title">
+                            <span class="student-mastery-icon">▦</span>
+                            <span>Quantitative</span>
+                        </div>
+                        <div class="student-progress-label">
+                            <span>Progress</span>
+                            <strong><asp:Label ID="lblQuantMastery" runat="server" Text="42%" /></strong>
+                        </div>
+                        <div class="student-progress-track">
+                            <div id="barQuantMastery" runat="server" class="student-progress-fill" style="width:42%"></div>
+                        </div>
+                    </article>
+
+                    <article class="student-mastery-card">
+                        <div class="student-mastery-title">
+                            <span class="student-mastery-icon">♙</span>
+                            <span>Interview &amp; Soft Skills</span>
+                        </div>
+                        <div class="student-progress-label">
+                            <span>Progress</span>
+                            <strong><asp:Label ID="lblSoftMastery" runat="server" Text="85%" /></strong>
+                        </div>
+                        <div class="student-progress-track">
+                            <div id="barSoftMastery" runat="server" class="student-progress-fill" style="width:85%"></div>
                         </div>
                     </asp:Panel>
                 </div>
@@ -566,8 +570,21 @@
 
         </div>
 
-        <!-- RIGHT COLUMN -->
-        <aside class="student-secondary-column" style="display: flex; flex-direction: column; gap: 20px; min-width: 0;">
+        <!-- Right column -->
+        <aside class="student-secondary-column">
+
+            <section class="student-resume-card">
+                <h2>Build or Analyze Resume</h2>
+                <p>Use Google Gemini AI to score your resume or create an ATS PDF.</p>
+                <a class="student-resume-button" href="<%= ResolveUrl("~/Student/ResumeBuilder.aspx") %>" style="margin-bottom:8px;">
+                    &#9998; &nbsp; Open AI Resume Builder
+                </a>
+                <a class="student-resume-button" href="<%= ResolveUrl("~/Student/InterviewPrep.aspx") %>">
+                    &#9654; &nbsp; Start AI Mock Interview
+                </a>
+            </section>
+
+            <section class="student-calendar-card">
 
             <!-- Upcoming Placement Drives -->
             <section class="section-card">

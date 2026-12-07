@@ -16,6 +16,9 @@ namespace PlacementPrep
         protected global::System.Web.UI.WebControls.Panel pnlTokenNotice;
         protected global::System.Web.UI.WebControls.Literal litGenericNotice;
         protected global::System.Web.UI.WebControls.Literal litBackendNote;
+        protected global::System.Web.UI.WebControls.Label lblIssuedToken;
+        protected global::System.Web.UI.WebControls.HiddenField hfGeneratedToken;
+        protected global::System.Web.UI.WebControls.Button btnProceedWithToken;
 
         protected global::System.Web.UI.WebControls.Panel pnlResetStep;
         protected global::System.Web.UI.WebControls.TextBox txtToken;
