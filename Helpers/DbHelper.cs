@@ -1,4 +1,5 @@
 using System.Configuration;
+using System;
 using System.Data.SqlClient;
 
 namespace PlacementPrep.Helpers
@@ -12,6 +13,12 @@ namespace PlacementPrep.Helpers
 
         public static string GetConnectionString()
         {
+            var environmentConnectionString = Environment.GetEnvironmentVariable("PLACEMENTPREP_DB_CONNECTION_STRING");
+            if (!string.IsNullOrWhiteSpace(environmentConnectionString))
+            {
+                return environmentConnectionString.Trim();
+            }
+
             var settings = ConfigurationManager.ConnectionStrings[ConnectionStringName];
             if (settings == null || string.IsNullOrWhiteSpace(settings.ConnectionString))
             {

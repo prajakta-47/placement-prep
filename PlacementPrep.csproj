@@ -14,6 +14,7 @@
     <RootNamespace>PlacementPrep</RootNamespace>
     <AssemblyName>PlacementPrep</AssemblyName>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <LangVersion>8.0</LangVersion>
     <UseIISExpress>true</UseIISExpress>
     <Use64BitIISExpress />
     <IISExpressSSLPort>44376</IISExpressSSLPort>
@@ -57,10 +58,12 @@
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Web" />
+    <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System.Xml" />
     <Reference Include="System.Configuration" />
     <Reference Include="System.Web.Services" />
     <Reference Include="System.EnterpriseServices" />
+    <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="System.Web.Razor">
@@ -87,6 +90,12 @@
     <Reference Include="Newtonsoft.Json">
       <HintPath>packages\Newtonsoft.Json.13.0.3\lib\net45\Newtonsoft.Json.dll</HintPath>
     </Reference>
+    <Reference Include="iTextSharp">
+      <HintPath>packages\iTextSharp.5.5.13.3\lib\itextsharp.dll</HintPath>
+    </Reference>
+    <Reference Include="DocumentFormat.OpenXml">
+      <HintPath>packages\DocumentFormat.OpenXml.2.20.0\lib\net46\DocumentFormat.OpenXml.dll</HintPath>
+    </Reference>
     <Reference Include="System.Net.Http.Formatting">
       <HintPath>packages\Microsoft.AspNet.WebApi.Client.5.2.9\lib\net45\System.Net.Http.Formatting.dll</HintPath>
     </Reference>
@@ -108,6 +117,7 @@
     <Content Include="Admin\ManageCompanies.aspx" />
     <Content Include="Admin\CompanyDetails.aspx" />
     <Content Include="Admin\ManageDrives.aspx" />
+    <Content Include="Admin\ManageApplications.aspx" />
     <Content Include="Admin\PlacementDrives.aspx" />
     <Content Include="Admin\DriveDetails.aspx" />
     <Content Include="Admin\ManageStudents.aspx" />
@@ -144,14 +154,22 @@
     <Content Include="Faculty\Settings.aspx" />
     <Content Include="Faculty\Profile.aspx" />
     <Content Include="Faculty\Announcements.aspx" />
+    <Content Include="Faculty\ApplicationManagement.aspx" />
+    <Content Include="Faculty\ApplicationDetails.aspx" />
     <Content Include="Default.aspx" />
     <Content Include="Login.aspx" />
+    <Content Include="ForgotPassword.aspx" />
+    <Content Include="VerifyEmail.aspx" />
     <Content Include="Global.asax" />
     <Content Include="Resources\css\admin.css" />
     <Content Include="Resources\css\common.css" />
     <Content Include="Resources\css\faculty.css" />
     <Content Include="Resources\css\student.css" />
     <Content Include="Student\Dashboard.aspx" />
+    <Content Include="Student\Register.aspx" />
+    <Content Include="Student\EditProfile.aspx" />
+    <Content Include="Student\MyApplications.aspx" />
+    <Content Include="Student\ApplicationDetails.aspx" />
     <Content Include="Student\ResumeAnalyzer.aspx" />
     <Content Include="Student\ResumeViewer.aspx" />
     <Content Include="Student\AIResumeAnalysis.aspx" />
@@ -163,6 +181,8 @@
     <Content Include="Student\ProblemDetails.aspx" />
     <Content Include="Student\CodeEditor.aspx" />
     <Content Include="Student\MockTests.aspx" />
+    <Content Include="Student\PlacementDrives.aspx" />
+    <Content Include="Student\PlacementDriveDetails.aspx" />
     <Content Include="Student\InterviewPrep.aspx" />
     <Content Include="Student\LiveInterview.aspx" />
     <Content Include="Student\FeedbackHub.aspx" />
@@ -174,6 +194,7 @@
     <Content Include="Student\Notifications.aspx" />
     <Content Include="Web.config" />
     <Content Include="Database\PlacementPrep_Schema.sql" />
+    <Content Include="Database\Migrations\002_AddDashboardApplicationData.sql" />
     <Content Include="Database\Placement_Prep_Database.sql" />
   </ItemGroup>
   <ItemGroup>
@@ -341,6 +362,13 @@
     <Compile Include="Admin\ManageDrives.aspx.designer.cs">
       <DependentUpon>ManageDrives.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Admin\ManageApplications.aspx.cs">
+      <DependentUpon>ManageApplications.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\ManageApplications.aspx.designer.cs">
+      <DependentUpon>ManageApplications.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Admin\PlacementDrives.aspx.cs">
       <DependentUpon>PlacementDrives.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -355,12 +383,29 @@
     <Compile Include="Admin\DriveDetails.aspx.designer.cs">
       <DependentUpon>DriveDetails.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Helpers\DbHelper.cs" />
+    <Compile Include="ForgotPassword.aspx.cs">
+      <DependentUpon>ForgotPassword.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ForgotPassword.aspx.designer.cs">
+      <DependentUpon>ForgotPassword.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="VerifyEmail.aspx.cs"><DependentUpon>VerifyEmail.aspx</DependentUpon><SubType>ASPXCodeBehind</SubType></Compile>
+    <Compile Include="VerifyEmail.aspx.designer.cs"><DependentUpon>VerifyEmail.aspx</DependentUpon></Compile>
+    <Compile Include="Helpers\PasswordResetService.cs" />
+    <Compile Include="Helpers\AuthHelper.cs" />
+    <!-- Consolidated into Models\DbHelper.cs - removed duplicate Helpers\DbHelper.cs -->
+    <!-- <Compile Include="Helpers\DbHelper.cs" /> -->
     <Compile Include="Helpers\PasswordHelper.cs" />
     <Compile Include="Helpers\UserRepository.cs" />
+    <Compile Include="Helpers\UserRepositoryDb.cs" />
+    <Compile Include="Helpers\AIServiceClient.cs" />
+    <Compile Include="Helpers\ResumeTextExtractor.cs" />
     <Compile Include="Helpers\QuestionRepository.cs" />
     <Compile Include="Helpers\TestRepository.cs" />
     <Compile Include="Helpers\StudentRepository.cs" />
+    <Compile Include="Helpers\StudentRepositoryDb.cs" />
+    <Compile Include="Helpers\PlacementDriveRepositoryDb.cs" />
     <Compile Include="Helpers\AppUser.cs" />
     <Compile Include="Helpers\QuestionItem.cs" />
     <Compile Include="Helpers\TestItem.cs" />
@@ -369,13 +414,58 @@
     <Compile Include="Helpers\CodingProblemRepository.cs" />
     <Compile Include="Helpers\CompanyItem.cs" />
     <Compile Include="Helpers\CompanyRepository.cs" />
+    <Compile Include="Helpers\CompanyRepositoryDb.cs" />
     <Compile Include="Helpers\PlacementDriveItem.cs" />
     <Compile Include="Helpers\PlacementDriveRepository.cs" />
+    <Compile Include="Helpers\ApplicationItem.cs" />
+    <Compile Include="Helpers\ApplicationRepositoryDb.cs" />
     <Compile Include="Helpers\AuditLogItem.cs" />
     <Compile Include="Helpers\AuditLogRepository.cs" />
     <Compile Include="Helpers\SettingsItem.cs" />
     <Compile Include="Helpers\SettingsRepository.cs" />
     <Compile Include="Helpers\AnalyticsRepository.cs" />
+    <Compile Include="Helpers\AnalyticsRepositoryDb.cs" />
+    <Compile Include="Helpers\AuditLogRepositoryDb.cs" />
+    <Compile Include="Helpers\AIPromptManager.cs" />
+    <Compile Include="Helpers\AIServiceClient.cs" />
+    <Compile Include="Helpers\AuthorizeAttribute.cs" />
+    <Compile Include="Helpers\CodingProblemItem.cs" />
+    <Compile Include="Helpers\CodingProblemRepository.cs" />
+    <Compile Include="Helpers\CodingProblemRepositoryDb.cs" />
+    <Compile Include="Helpers\CompanyItem.cs" />
+    <Compile Include="Helpers\CompanyRepository.cs" />
+    <Compile Include="Helpers\CompanyRepositoryDb.cs" />
+    <Compile Include="Helpers\FileUploadHelper.cs" />
+    <Compile Include="Helpers\LearningRecommender.cs" />
+    <Compile Include="Helpers\MockInterviewEngine.cs" />
+    <Compile Include="Helpers\PasswordHelper.cs" />
+    <Compile Include="Helpers\PasswordResetService.cs" />
+    <Compile Include="Helpers\PlacementDriveItem.cs" />
+    <Compile Include="Helpers\PlacementDriveRepository.cs" />
+    <Compile Include="Helpers\PlacementDriveRepositoryDb.cs" />
+    <Compile Include="Helpers\QuestionGenerator.cs" />
+    <Compile Include="Helpers\QuestionItem.cs" />
+    <Compile Include="Helpers\QuestionRepository.cs" />
+    <Compile Include="Helpers\QuestionRepositoryDb.cs" />
+    <Compile Include="Helpers\RateLimiter.cs" />
+    <Compile Include="Helpers\ResumeImprover.cs" />
+    <Compile Include="Helpers\ResumeTextExtractor.cs" />
+    <Compile Include="Helpers\SettingsItem.cs" />
+    <Compile Include="Helpers\SettingsRepository.cs" />
+    <Compile Include="Helpers\SettingsRepositoryDb.cs" />
+    <Compile Include="Helpers\SkillGapAnalyzer.cs" />
+    <Compile Include="Helpers\StudentItem.cs" />
+    <Compile Include="Helpers\StudentRepository.cs" />
+    <Compile Include="Helpers\StudentRepositoryDb.cs" />
+    <Compile Include="Helpers\TestItem.cs" />
+    <Compile Include="Helpers\TestRepository.cs" />
+    <Compile Include="Helpers\TestRepositoryDb.cs" />
+    <Compile Include="Controllers\AI\LearningRecommenderController.cs" />
+    <Compile Include="Controllers\AI\MockInterviewController.cs" />
+    <Compile Include="Controllers\AI\QuestionGeneratorController.cs" />
+    <Compile Include="Controllers\AI\ResumeAnalysisController.cs" />
+    <Compile Include="Controllers\AI\ResumeImproverController.cs" />
+    <Compile Include="Controllers\AI\SkillGapController.cs" />
     <Compile Include="App_Start\RouteConfig.cs" />
     <Compile Include="App_Start\WebApiConfig.cs" />
     <Compile Include="Faculty.Master.cs">
@@ -469,6 +559,17 @@
     <Compile Include="Faculty\Announcements.aspx.designer.cs">
       <DependentUpon>Announcements.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Faculty\ApplicationManagement.aspx.cs">
+      <DependentUpon>ApplicationManagement.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Faculty\ApplicationDetails.aspx.cs">
+      <DependentUpon>ApplicationDetails.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Faculty\ApplicationDetails.aspx.designer.cs">
+      <DependentUpon>ApplicationDetails.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
@@ -486,6 +587,34 @@
     </Compile>
     <Compile Include="Student\Dashboard.aspx.designer.cs">
       <DependentUpon>Dashboard.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Student\Register.aspx.cs">
+      <DependentUpon>Register.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Student\Register.aspx.designer.cs">
+      <DependentUpon>Register.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Student\EditProfile.aspx.cs">
+      <DependentUpon>EditProfile.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Student\EditProfile.aspx.designer.cs">
+      <DependentUpon>EditProfile.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Student\MyApplications.aspx.cs">
+      <DependentUpon>MyApplications.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Student\MyApplications.aspx.designer.cs">
+      <DependentUpon>MyApplications.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Student\ApplicationDetails.aspx.cs">
+      <DependentUpon>ApplicationDetails.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Student\ApplicationDetails.aspx.designer.cs">
+      <DependentUpon>ApplicationDetails.aspx</DependentUpon>
     </Compile>
     <Compile Include="Student\ResumeAnalyzer.aspx.cs">
       <DependentUpon>ResumeAnalyzer.aspx</DependentUpon>
@@ -564,6 +693,17 @@
     <Compile Include="Student\MockTests.aspx.designer.cs">
       <DependentUpon>MockTests.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Student\PlacementDrives.aspx.cs">
+      <DependentUpon>PlacementDrives.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Student\PlacementDriveDetails.aspx.cs">
+      <DependentUpon>PlacementDriveDetails.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Student\PlacementDrives.aspx.designer.cs">
+      <DependentUpon>PlacementDrives.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Student\InterviewPrep.aspx.cs">
       <DependentUpon>InterviewPrep.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -641,7 +781,6 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="Database\" />
     <Folder Include="Resources\images\" />
   </ItemGroup>
   <PropertyGroup>

@@ -8,8 +8,8 @@ namespace PlacementPrep
 {
     public partial class CompanyDetails : Page
     {
-        private readonly CompanyRepository _companyRepo = new CompanyRepository();
-        private readonly PlacementDriveRepository _driveRepo = new PlacementDriveRepository();
+        private readonly CompanyRepositoryDb _companyRepo = new CompanyRepositoryDb();
+        private readonly PlacementDriveRepositoryDb _driveRepo = new PlacementDriveRepositoryDb();
 
         protected void Page_Load(object sender, EventArgs e)
         {

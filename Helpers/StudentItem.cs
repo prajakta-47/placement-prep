@@ -6,6 +6,7 @@ namespace PlacementPrep.Helpers
 {
     public class StudentApplicationRecord
     {
+        public int ApplicationId { get; set; }
         public string CompanyName { get; set; }
         public string JobRole { get; set; }
         public string RecruitmentStage { get; set; } // e.g. Online Assessment, Tech Round 1, Tech Round 2, HR Round
@@ -50,6 +51,7 @@ namespace PlacementPrep.Helpers
         public string ResumeStatus { get; set; }
         public int AtsScore { get; set; }
         public int ReadinessScore { get; set; }
+        public double AverageScore { get; set; }
         public int AssessmentsCompleted { get; set; }
         public int InterviewCount { get; set; }
         public string ActiveApplications { get; set; }
@@ -57,6 +59,12 @@ namespace PlacementPrep.Helpers
         public string GithubProfile { get; set; }
         public string LinkedinProfile { get; set; }
         public string AvatarClass { get; set; }
+        public string Phone { get; set; }
+        public string College { get; set; }
+        public string TargetRole { get; set; }
+        public string LinkedInUrl { get; set; }
+        public string GitHubUrl { get; set; }
+        public string CodingProfileUrl { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
 

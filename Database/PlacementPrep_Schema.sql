@@ -26,10 +26,13 @@ BEGIN
         [FullName] NVARCHAR(150) NOT NULL,
         [Email] NVARCHAR(150) NOT NULL UNIQUE,
         [PasswordHash] NVARCHAR(256) NOT NULL,
+        [EnrollmentId] NVARCHAR(50) NULL, -- Student enrollment/roll number
         [UserRole] NVARCHAR(50) NOT NULL DEFAULT 'Student', -- 'Student', 'Faculty', 'Admin'
         [Department] NVARCHAR(100) NULL,
+        [AccountStatus] NVARCHAR(50) NOT NULL DEFAULT 'Active', -- 'Active', 'Inactive', 'Suspended'
         [IsOnboardingCompleted] BIT NOT NULL DEFAULT 0,
         [ProfilePictureUrl] NVARCHAR(500) NULL,
+        [LastActiveAt] DATETIME NULL, -- Last login/activity timestamp
         [CreatedAt] DATETIME NOT NULL DEFAULT GETDATE()
     );
 END
@@ -128,8 +131,35 @@ BEGIN
         [MaxCtcOffered] DECIMAL(6,2) NOT NULL DEFAULT 0.00,
         [EligibilityMinCgpa] DECIMAL(4,2) NOT NULL DEFAULT 6.50,
         [MaxAllowedBacklogs] INT NOT NULL DEFAULT 0,
-        [AssessmentCutoffScore] DECIMAL(5,2) NOT NULL DEFAULT 60.00
+        [AssessmentCutoffScore] DECIMAL(5,2) NOT NULL DEFAULT 60.00,
+        [ApplicationDeadline] DATETIME NOT NULL DEFAULT GETDATE(),
+        [Openings] INT NOT NULL DEFAULT 10,
+        [GraduationBatch] INT NOT NULL DEFAULT (DATEPART(year, GETDATE())),
+        [EligibleDepartments] NVARCHAR(500) NULL
     );
+END
+GO
+
+-- Table: Applications (student applications to placement drives)
+IF NOT EXISTS (SELECT 1 FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Applications]') AND type = N'U')
+BEGIN
+    CREATE TABLE [dbo].[Applications] (
+        [ApplicationId] INT IDENTITY(1,1) PRIMARY KEY,
+        [StudentRollNo] NVARCHAR(50) NOT NULL,
+        [DriveId] NVARCHAR(50) NOT NULL,
+        [ApplicationDate] DATETIME NOT NULL DEFAULT GETDATE(),
+        [Status] NVARCHAR(30) NOT NULL DEFAULT 'Applied',
+        [RecruitmentStage] NVARCHAR(100) NULL,
+        [OfferPackageLpa] DECIMAL(6,2) NULL,
+        [ResumeVersion] NVARCHAR(100) NULL,
+        [UpdatedAt] DATETIME NOT NULL DEFAULT GETDATE(),
+        CONSTRAINT [FK_Applications_Students] FOREIGN KEY ([StudentRollNo]) REFERENCES [dbo].[Students]([RollNo]),
+        CONSTRAINT [FK_Applications_Drives] FOREIGN KEY ([DriveId]) REFERENCES [dbo].[PlacementDrives]([DriveId]),
+        CONSTRAINT [UQ_Applications_Student_Drive] UNIQUE ([StudentRollNo], [DriveId]),
+        CONSTRAINT [CK_Applications_Status] CHECK ([Status] IN ('Applied','Shortlisted','In Process','Offered','Rejected','Withdrawn'))
+    );
+    CREATE INDEX [IX_Applications_Student_Date] ON [dbo].[Applications] ([StudentRollNo], [ApplicationDate] DESC);
+    CREATE INDEX [IX_Applications_Drive_Status] ON [dbo].[Applications] ([DriveId], [Status]);
 END
 GO
 
@@ -220,11 +250,11 @@ GO
 -- Seed Users
 IF NOT EXISTS (SELECT 1 FROM [dbo].[Users] WHERE [Email] = 'admin@placementprep.edu')
 BEGIN
-    INSERT INTO [dbo].[Users] ([FullName], [Email], [PasswordHash], [UserRole], [Department], [IsOnboardingCompleted])
+    INSERT INTO [dbo].[Users] ([FullName], [Email], [PasswordHash], [EnrollmentId], [UserRole], [Department], [AccountStatus], [IsOnboardingCompleted])
     VALUES 
-    ('Head of Placement', 'admin@placementprep.edu', 'AQAAAAEAACcQAAAAEP1...', 'Admin', 'Training & Placement', 1),
-    ('Dr. Ramesh Sharma', 'faculty@placementprep.edu', 'AQAAAAEAACcQAAAAEP2...', 'Faculty', 'Computer Science', 1),
-    ('Aarav Sharma', 'aarav.sharma@darshan.ac.in', 'AQAAAAEAACcQAAAAEP3...', 'Student', 'Computer Science', 1);
+    ('Head of Placement', 'admin@placementprep.edu', 'v1$600000$wEHf161pik06iGHvwHU1Bw==$gxc/5wYwOxtPX6e1QeJYkEWtTUf3fMBFw9Tj2KQm9NQ=', NULL, 'Admin', 'Training & Placement', 'Active', 1),
+    ('Dr. Ramesh Sharma', 'faculty@placementprep.edu', 'v1$600000$ewBiJU7aOZUnf2M1f7/4dQ==$pI9ssBWIPe0YpwV1mJg3VQzlCYrQZu7ZDiE6XhZhVUc=', NULL, 'Faculty', 'Computer Science', 'Active', 1),
+    ('Aarav Sharma', 'aarav.sharma@darshan.ac.in', 'v1$600000$m06SO+ry+MMJChfaDxFoog==$QoVDoUjzY8afC4Vme3PvsznCnONgEEGxH9C8+n9xE+k=', '22SOECE11001', 'Student', 'Computer Science', 'Active', 1);
 END
 GO
 

@@ -35,5 +35,45 @@ namespace PlacementPrep
         /// litNotice control.
         /// </summary>
         protected global::System.Web.UI.WebControls.Literal litNotice;
+
+        /// <summary>
+        /// lblAtsScore control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblAtsScore;
+
+        /// <summary>
+        /// litMatchedSkills control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Literal litMatchedSkills;
+
+        /// <summary>
+        /// litMissingSkills control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Literal litMissingSkills;
+
+        /// <summary>
+        /// litStrengths control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Literal litStrengths;
+
+        /// <summary>
+        /// litImprovements control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Literal litImprovements;
+
+        /// <summary>
+        /// litActionPlan control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Literal litActionPlan;
+
+        /// <summary>
+        /// lblAIMode control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblAIMode;
+
+        /// <summary>
+        /// ddlTargetRole control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.DropDownList ddlTargetRole;
     }
 }

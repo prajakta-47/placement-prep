@@ -19,6 +19,8 @@ x86/
 # Visual Studio cache and generated files
 *.cache
 *.pdb
+*.dll
+*.exe
 *.ilk
 *.log
 *.tmp
@@ -47,6 +49,28 @@ PublishProfiles/
 .env.*
 !.env.example
 secrets.json
+Web.config.*.bak
+Web.config.*.backup
+*.local.bak
+
+# Local user uploads and generated local databases/backups
+/Uploads/resumes/
+/Uploads/avatars/
+
+# Generated browser/postback captures (root-level test artifacts)
+/dashboard*.html
+/debug.html
+/edit_profile.html
+/edit_test.html
+/faculty_apps.html
+/login*.html
+/logout.html
+/manage_*.html
+/my_apps.html
+/profile.html
+/reg_get.html
+/student_drives.html
+/test_*.html
 
 # OS-generated files
 .DS_Store
@@ -61,3 +85,19 @@ desktop.ini
 # Keep project dependencies and configuration
 # packages.config and Web.config should be committed.
 nuget.exe
+
+# Local user data and uploads
+/App_Data/Uploads/
+
+# Local configuration backups
+Web.config.backup
+*.backup
+# Local password/test utilities (never publish)
+/GenHash.aspx
+/GenHash.ps1
+/test_ai_endpoints.ps1
+/test_crud.ps1
+/test_all_roles_v3.ps1
+/test_login_direct.aspx
+/TestHash.cs
+/UpdatePasswords.cs

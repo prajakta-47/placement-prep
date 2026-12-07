@@ -9,7 +9,7 @@ namespace PlacementPrep
 {
     public partial class SystemLogs : Page
     {
-        private readonly AuditLogRepository _logRepo = new AuditLogRepository();
+        private readonly AuditLogRepositoryDb _logRepo = new AuditLogRepositoryDb();
         private int _totalPages = 1;
 
         private int CurrentPageIndex

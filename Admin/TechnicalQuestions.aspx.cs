@@ -10,7 +10,7 @@ namespace PlacementPrep.Admin
 {
     public partial class TechnicalQuestions : Page
     {
-        private readonly QuestionRepository _repo = new QuestionRepository();
+        private readonly QuestionRepositoryDb _repo = new QuestionRepositoryDb();
 
         protected void Page_Load(object sender, EventArgs e)
         {

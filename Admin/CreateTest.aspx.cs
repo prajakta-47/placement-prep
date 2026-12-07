@@ -10,9 +10,9 @@ namespace PlacementPrep.Admin
 {
     public partial class CreateTest : Page
     {
-        private readonly TestRepository _testRepo = new TestRepository();
-        private readonly QuestionRepository _questionRepo = new QuestionRepository();
-        private readonly CodingProblemRepository _codingRepo = new CodingProblemRepository();
+        private readonly TestRepositoryDb _testRepo = new TestRepositoryDb();
+        private readonly QuestionRepositoryDb _questionRepo = new QuestionRepositoryDb();
+        private readonly CodingProblemRepositoryDb _codingRepo = new CodingProblemRepositoryDb();
 
         protected void Page_Load(object sender, EventArgs e)
         {

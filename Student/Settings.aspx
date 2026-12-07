@@ -84,15 +84,14 @@
 
                         <div class="form-field-group">
                             <label>Email Address <span style="color:#dc2626;">*</span></label>
-                            <asp:TextBox ID="txtEmail" runat="server" CssClass="stu-input" Text="vishal.patil@campus.edu" />
+                            <asp:TextBox ID="txtEmail" runat="server" CssClass="stu-input" Text="vishal.patil@campus.edu" ReadOnly="true" />
                             <asp:RequiredFieldValidator ID="rfvEmail" runat="server" ControlToValidate="txtEmail" ErrorMessage="Email is required." CssClass="validator-error" Display="Dynamic" ValidationGroup="vgProfile" />
                             <asp:RegularExpressionValidator ID="revEmail" runat="server" ControlToValidate="txtEmail" ValidationExpression="^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$" ErrorMessage="Invalid email address format." CssClass="validator-error" Display="Dynamic" ValidationGroup="vgProfile" />
                         </div>
 
                         <div class="form-field-group">
                             <label>Phone Number <span style="color:#dc2626;">*</span></label>
-                            <asp:TextBox ID="txtPhone" runat="server" CssClass="stu-input" Text="+91 9876543210" />
-                            <asp:RequiredFieldValidator ID="rfvPhone" runat="server" ControlToValidate="txtPhone" ErrorMessage="Phone number is required." CssClass="validator-error" Display="Dynamic" ValidationGroup="vgProfile" />
+                            <asp:TextBox ID="txtPhone" runat="server" CssClass="stu-input" Text="+91 9876543210" ReadOnly="true" />
                         </div>
 
                         <div class="form-field-group">
@@ -102,7 +101,7 @@
 
                         <div class="form-field-group">
                             <label>Degree &amp; Graduation Year</label>
-                            <asp:TextBox ID="txtGraduation" runat="server" CssClass="stu-input" Text="B.Tech Computer Science &bull; 2026" />
+                            <asp:TextBox ID="txtGraduation" runat="server" CssClass="stu-input" Text="B.Tech Computer Science &bull; 2026" ReadOnly="true" />
                         </div>
 
                     </div>

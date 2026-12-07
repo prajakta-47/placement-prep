@@ -22,6 +22,21 @@
             </div>
 
             <div class="student-viewer-actions">
+                <div class="student-target-role-selector" style="display: flex; align-items: center; gap: 8px; margin-right: 12px;">
+                    <label for="<%= ddlTargetRole.ClientID %>" style="font-size: 12px; font-weight: 600; color: var(--stu-text-secondary);">Target Role:</label>
+                    <asp:DropDownList ID="ddlTargetRole" runat="server" CssClass="stu-ddl-target-role" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--stu-border); font-size: 12px;">
+                        <asp:ListItem Value="Software Engineer" Text="Software Engineer" Selected="True" />
+                        <asp:ListItem Value="Senior Software Engineer" Text="Senior Software Engineer" />
+                        <asp:ListItem Value="Backend Developer" Text="Backend Developer" />
+                        <asp:ListItem Value="Frontend Developer" Text="Frontend Developer" />
+                        <asp:ListItem Value="Full Stack Developer" Text="Full Stack Developer" />
+                        <asp:ListItem Value="DevOps Engineer" Text="DevOps Engineer" />
+                        <asp:ListItem Value="Data Scientist" Text="Data Scientist" />
+                        <asp:ListItem Value="ML Engineer" Text="ML Engineer" />
+                        <asp:ListItem Value="Mobile Developer" Text="Mobile Developer" />
+                        <asp:ListItem Value="QA Engineer" Text="QA Engineer" />
+                    </asp:DropDownList>
+                </div>
                 <asp:LinkButton ID="btnReanalyze" runat="server" CssClass="stu-btn-outline" OnClick="btnReanalyze_Click">
                     <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
                     <span>Re-Analyze</span>

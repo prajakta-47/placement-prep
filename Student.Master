@@ -11,7 +11,7 @@
     <asp:ContentPlaceHolder ID="head" runat="server" />
 </head>
 <body class="student-body">
-<form id="form1" runat="server">
+<form id="form1" runat="server" enctype="multipart/form-data">
 
     <header class="student-header">
         <a class="student-brand" href="<%= ResolveUrl("~/Student/Dashboard.aspx") %>">
@@ -54,7 +54,15 @@
             <nav class="student-side-nav">
                 <a class="student-side-link" href="<%= ResolveUrl("~/Student/Dashboard.aspx") %>">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>
-                    <span>Course Overview</span>
+                    <span>Dashboard</span>
+                </a>
+                <a class="student-side-link" href="<%= ResolveUrl("~/Student/MyApplications.aspx") %>">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    <span>My Applications</span>
+                </a>
+                <a class="student-side-link" href="<%= ResolveUrl("~/Student/PlacementDrives.aspx") %>">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                    <span>Placement Drives</span>
                 </a>
                 <a class="student-side-link" href="<%= ResolveUrl("~/Student/Quantitative.aspx") %>">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2m4 0h2M8 15h2m4 0h2M8 18h2m4 0h2"/></svg>
@@ -71,6 +79,14 @@
                 <a class="student-side-link" href="<%= ResolveUrl("~/Student/InterviewPrep.aspx") %>">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M9 7V5a3 3 0 0 1 6 0v2m-3 5v3"/></svg>
                     <span>Interview Prep</span>
+                </a>
+                <a class="student-side-link" href="<%= ResolveUrl("~/Student/MockTests.aspx") %>">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                    <span>Mock Tests</span>
+                </a>
+                <a class="student-side-link" href="<%= ResolveUrl("~/Student/SkillGapAnalysis.aspx") %>">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span>Skill Gap Analysis</span>
                 </a>
                 <a class="student-side-link" href="<%= ResolveUrl("~/Student/FeedbackHub.aspx") %>">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 4z"/><path d="M8 9h8m-8 4h5"/></svg>
@@ -113,9 +129,12 @@
 
                 // Sub-feature mapping to parent feature routes
                 var isDashboard = path.indexOf('dashboard') !== -1 || path.endsWith('/student/') || path.endsWith('/student');
+                var isApplications = path.indexOf('myapplications') !== -1 || path.indexOf('applicationdetails') !== -1;
+                var isPlacementDrives = path.indexOf('placementdrives') !== -1 || path.indexOf('placementdrivedetails') !== -1;
                 var isQuantitative = path.indexOf('quantitative') !== -1 || path.indexOf('testresults') !== -1 || path.indexOf('testreview') !== -1;
                 var isCoding = path.indexOf('codingproblems') !== -1 || path.indexOf('problemdetails') !== -1 || path.indexOf('codeeditor') !== -1;
-                var isResume = path.indexOf('resumeanalyzer') !== -1 || path.indexOf('resumeviewer') !== -1 || path.indexOf('airesumeanalysis') !== -1 || path.indexOf('skillgapanalysis') !== -1;
+                var isResume = path.indexOf('resumeanalyzer') !== -1 || path.indexOf('resumeviewer') !== -1 || path.indexOf('airesumeanalysis') !== -1;
+                var isSkillGap = path.indexOf('skillgapanalysis') !== -1;
                 var isInterview = path.indexOf('interviewprep') !== -1 || path.indexOf('liveinterview') !== -1 || path.indexOf('interviewfeedback') !== -1;
                 var isFeedback = path.indexOf('feedbackhub') !== -1;
                 var isMockTests = path.indexOf('mocktests') !== -1;
@@ -124,6 +143,7 @@
                 var isSettings = path.indexOf('settings') !== -1;
                 var isProfile = path.indexOf('profile') !== -1;
                 var isNotifications = path.indexOf('notifications') !== -1;
+                var isEditProfile = path.indexOf('editprofile') !== -1;
 
                 // 1. Top Navigation
                 if (isDashboard) {
@@ -139,14 +159,22 @@
                 // 2. Sidebar Navigation
                 if (isDashboard) {
                     markSelectorActive('.student-side-link[href*="Dashboard"]');
+                } else if (isApplications) {
+                    markSelectorActive('.student-side-link[href*="MyApplications"]');
+                } else if (isPlacementDrives) {
+                    markSelectorActive('.student-side-link[href*="PlacementDrives"]');
                 } else if (isQuantitative) {
                     markSelectorActive('.student-side-link[href*="Quantitative"]');
                 } else if (isCoding) {
                     markSelectorActive('.student-side-link[href*="CodingProblems"]');
                 } else if (isResume) {
                     markSelectorActive('.student-side-link[href*="ResumeAnalyzer"]');
+                } else if (isSkillGap) {
+                    markSelectorActive('.student-side-link[href*="SkillGapAnalysis"]');
                 } else if (isInterview) {
                     markSelectorActive('.student-side-link[href*="InterviewPrep"]');
+                } else if (isMockTests) {
+                    markSelectorActive('.student-side-link[href*="MockTests"]');
                 } else if (isFeedback) {
                     markSelectorActive('.student-side-link[href*="FeedbackHub"]');
                 } else if (isSettings) {
@@ -154,7 +182,7 @@
                     markSelectorActive('.student-header-icon[href*="Settings"]');
                 } else if (isHelp) {
                     markSelectorActive('.student-bottom-link[href*="Help"]');
-                } else if (isProfile) {
+                } else if (isProfile || isEditProfile) {
                     markSelectorActive('.student-profile-link[href*="Profile"]');
                 } else if (isNotifications) {
                     markSelectorActive('.student-header-icon[href*="Notifications"]');

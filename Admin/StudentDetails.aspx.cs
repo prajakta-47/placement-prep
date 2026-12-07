@@ -16,7 +16,7 @@ namespace PlacementPrep
 
     public partial class StudentDetails : Page
     {
-        private readonly StudentRepository _studentRepo = new StudentRepository();
+        private readonly StudentRepositoryDb _studentRepo = new StudentRepositoryDb();
 
         // In-memory counseling notes repository keyed by student ID
         private static readonly Dictionary<int, List<StudentCounselingNote>> CounselingStore =
